@@ -91,6 +91,7 @@ test('shared case permissions, business administration, simplified workflow, exp
   const created = await api('POST','/api/cases',{ ...item,owner:'李售服' },personalSales);
   assert.equal(created.status,201);
   assert.equal(created.data.data.owner,'王業務');
+  assert.equal(created.data.data.pendingAction,'sales');
   assert.equal((await api('POST','/api/cases',{ ...item,categories:['私自新增類別'] },sales)).status,400);
   assert.equal((await api('GET',`/api/cases/${item.id}`,undefined,sales)).data.data.status,'new');
   assert.equal((await api('GET',`/api/cases/${item.id}`,undefined,service)).data.data.status,'new');
@@ -115,6 +116,7 @@ test('shared case permissions, business administration, simplified workflow, exp
   assert.equal((await api('PUT',`/api/cases/${item.id}/edit`,{ ...item,description:'修正後異音',handling:'初步檢查',status:'processing',currentHandler:'service',parts:[{ sku:'P-1',name:'軸承',method:'檢查',quantity:1 }] },sales)).status,200);
   assert.equal((await api('GET',`/api/cases/${item.id}`)).data.data.status,'processing');
   assert.equal((await api('GET',`/api/cases/${item.id}`)).data.data.currentHandler,'service');
+  assert.equal((await api('GET',`/api/cases/${item.id}`)).data.data.pendingAction,'sales');
   assert.equal((await api('PUT',`/api/cases/${item.id}/edit`,{ ...item,expectedUpdated:'舊版次' },service)).status,409);
   const serviceView = (await api('GET',`/api/cases/${item.id}`,undefined,service)).data.data;
   const serviceCustomerEdit = await api('PUT',`/api/cases/${item.id}/edit`,{ ...serviceView, customer:'不應修改的客戶', contact:'不應修改的聯絡人', expectedUpdated:serviceView.updated },service);
@@ -144,13 +146,16 @@ test('shared case permissions, business administration, simplified workflow, exp
   assert.equal((await api('DELETE',`/api/cases/${item.id}/inquiries/${extraInquiry.data.data.id}`,{},sales)).status,200);
   assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'submit' },service)).status,200);
   assert.equal((await api('GET',`/api/cases/${item.id}`)).data.data.status,'processing');
+  assert.equal((await api('GET',`/api/cases/${item.id}`)).data.data.pendingAction,'service');
   assert.equal((await api('PUT',`/api/cases/${item.id}/edit`,{ ...item,description:'修正後異音',handling:'更換軸承',status:'waiting',parts:[{ sku:'P-1',name:'軸承',method:'更換',quantity:1 }] },sales)).status,200);
   assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'return_to_business' },sales)).status,200);
+  assert.equal((await api('GET',`/api/cases/${item.id}`)).data.data.pendingAction,'sales');
   assert.equal((await api('PUT',`/api/cases/${item.id}/edit`,{ ...item,description:'再次修正',handling:'更換軸承',parts:[] },service)).status,200);
   assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'submit' },sales)).status,200);
   assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'send_for_confirmation' },sales)).status,200);
   assert.equal((await api('PUT',`/api/cases/${item.id}/responsibility`,[{ department:'品保',reasons:['檢驗不足'] }],sales)).status,409);
   assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'return_to_service',reason:'請再確認零件' },service)).status,200);
+  assert.equal((await api('GET',`/api/cases/${item.id}`)).data.data.pendingAction,'service');
   assert.equal((await api('PUT',`/api/cases/${item.id}/edit`,{ ...item,description:'再次修正',serviceDate:'2026-10-22',handling:'確認零件',status:'processing',parts:[] },sales)).status,200);
   assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'send_for_confirmation' },service)).status,200);
   assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'close' },service)).status,403);
@@ -169,6 +174,7 @@ test('shared case permissions, business administration, simplified workflow, exp
   assert.equal(saved.data.data.returnReason,'請再確認零件');
   assert.equal(saved.data.data.status,'closed');
   assert.equal(saved.data.data.currentHandler,'sales');
+  assert.equal(saved.data.data.pendingAction,'none');
   assert.equal(saved.data.data.responsibility.length,2);
 
   for (const kind of ['customers','faults','responsibility']) {

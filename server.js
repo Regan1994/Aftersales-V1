@@ -49,6 +49,7 @@ db.exec(`
     service_date TEXT NOT NULL DEFAULT '',
     owner TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'new',
+    pending_action TEXT NOT NULL DEFAULT '',
     description TEXT NOT NULL DEFAULT '',
     handling TEXT NOT NULL DEFAULT '',
     return_reason TEXT NOT NULL DEFAULT '',
@@ -173,6 +174,7 @@ addColumn('cases', 'return_reason', "TEXT NOT NULL DEFAULT ''");
 addColumn('cases', 'responsibility', "TEXT NOT NULL DEFAULT '[]'");
 const currentHandlerWasMissing = !db.prepare('PRAGMA table_info(cases)').all().some(column => column.name === 'current_handler');
 addColumn('cases', 'current_handler', "TEXT NOT NULL DEFAULT 'sales'");
+addColumn('cases', 'pending_action', "TEXT NOT NULL DEFAULT ''");
 addColumn('customers', 'email', "TEXT NOT NULL DEFAULT ''");
 const staffRolesWereMissing = !db.prepare('PRAGMA table_info(staff)').all().some(column => column.name === 'role');
 addColumn('staff', 'role', "TEXT NOT NULL DEFAULT 'service'");
@@ -182,6 +184,7 @@ if (currentHandlerWasMissing) {
   db.exec("UPDATE cases SET current_handler = CASE WHEN status IN ('new','pending','returned_to_business','closed','void') THEN 'sales' ELSE 'service' END");
 }
 db.exec("UPDATE cases SET status = CASE status WHEN 'waitingCustomer' THEN 'processing' WHEN 'waiting' THEN 'processing' WHEN 'pending' THEN 'processing' WHEN 'returned_to_business' THEN 'processing' WHEN 'returned_to_service' THEN 'processing' ELSE status END WHERE status IN ('waitingCustomer','waiting','pending','returned_to_business','returned_to_service')");
+db.exec("UPDATE cases SET pending_action = CASE WHEN status IN ('closed','void') THEN 'none' WHEN current_handler = 'service' THEN 'service' ELSE 'sales' END WHERE TRIM(pending_action) = ''");
 
 db.prepare('INSERT OR IGNORE INTO category_groups(name, protected) VALUES(?, 1)').run('待確認');
 for (const row of db.prepare('SELECT DISTINCT group_name AS name FROM categories WHERE TRIM(group_name) <> \'\'').all()) {
@@ -208,6 +211,11 @@ function jsonArray(value) { try { const result = JSON.parse(value); return Array
 function normalizeCaseStatus(value) { const status = String(value || 'new'); return CASE_STATUS_VALUES.has(status) ? status : LEGACY_CASE_STATUS_MAP[status] || 'new'; }
 function defaultCurrentHandler(status) { return normalizeCaseStatus(status) === 'new' ? 'sales' : 'service'; }
 function normalizeCurrentHandler(value, status) { return value === 'sales' || value === 'service' ? value : defaultCurrentHandler(status); }
+function normalizePendingAction(value, status, currentHandler) {
+  const normalizedStatus = normalizeCaseStatus(status);
+  if (['closed','void'].includes(normalizedStatus)) return 'none';
+  return value === 'sales' || value === 'service' ? value : normalizeCurrentHandler(currentHandler, normalizedStatus);
+}
 function setting(key) { return db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value || null; }
 function setSetting(key, value) { db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, value); }
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
@@ -242,7 +250,7 @@ function readState() {
     id: row.id, customer: row.customer, machine: row.machine, contact: row.contact, phone: row.phone, email: row.email,
     address: row.address, warranty: row.warranty, orderNumber: row.order_number, manufacturedDate: row.manufactured_date,
     improvementUnit: row.improvement_unit, reportDate: row.report_date, serviceDate: row.service_date,
-    owner: row.owner, status: normalizeCaseStatus(row.status), currentHandler: normalizeCurrentHandler(row.current_handler, row.status), description: row.description, handling: row.handling, returnReason: row.return_reason,
+    owner: row.owner, status: normalizeCaseStatus(row.status), currentHandler: normalizeCurrentHandler(row.current_handler, row.status), pendingAction: normalizePendingAction(row.pending_action, row.status, row.current_handler), description: row.description, handling: row.handling, returnReason: row.return_reason,
     responsibility: jsonArray(row.responsibility), isTest: Boolean(row.is_test), updated: row.updated,
     categories: db.prepare('SELECT category_name FROM case_categories WHERE case_id = ? ORDER BY category_name').all(row.id).map(item => item.category_name),
     parts: db.prepare('SELECT sku,name,method,quantity,state FROM case_parts WHERE case_id = ? ORDER BY id').all(row.id),
@@ -272,7 +280,7 @@ function normalizeState(input) {
       id: String(item.id || '').trim(), customer: String(item.customer || '').trim(), machine: String(item.machine || '').trim(),
       contact: String(item.contact || ''), phone: String(item.phone || ''), email: String(item.email || ''), address: String(item.address || ''), warranty: String(item.warranty || '').trim(),
       orderNumber: String(item.orderNumber || '').trim(), manufacturedDate: String(item.manufacturedDate || ''), improvementUnit: String(item.improvementUnit || '').trim(),
-      reportDate: String(item.reportDate || ''), serviceDate: String(item.serviceDate || ''), owner: String(item.owner || ''), status: normalizeCaseStatus(item.status), currentHandler: normalizeCurrentHandler(item.currentHandler, item.status),
+      reportDate: String(item.reportDate || ''), serviceDate: String(item.serviceDate || ''), owner: String(item.owner || ''), status: normalizeCaseStatus(item.status), currentHandler: normalizeCurrentHandler(item.currentHandler, item.status), pendingAction: normalizePendingAction(item.pendingAction, item.status, item.currentHandler),
       description: String(item.description || ''), handling: String(item.handling || ''), returnReason: String(item.returnReason || ''), responsibility: Array.isArray(item.responsibility) ? item.responsibility.map(entry => ({ department: String(entry.department || '').trim(), reasons: Array.isArray(entry.reasons) ? entry.reasons.map(String).filter(Boolean) : [] })).filter(entry => entry.department) : [], isTest: Boolean(item.isTest), updated: String(item.updated || nowIso()),
       categories: Array.isArray(item.categories) ? item.categories.map(String).filter(Boolean) : [],
       parts: Array.isArray(item.parts) ? item.parts.map(part => ({ sku: String(part.sku || ''), name: String(part.name || ''), method: String(part.method || ''), quantity: Math.max(1, Number(part.quantity) || 1), state: String(part.state || '待處理') })).filter(part => part.sku || part.name) : [],
@@ -317,13 +325,13 @@ function replaceState(input) {
   tx.run();
   try {
     db.exec('DELETE FROM case_attachments; DELETE FROM case_categories; DELETE FROM case_parts; DELETE FROM case_inquiries; DELETE FROM case_messages; DELETE FROM cases; DELETE FROM categories; DELETE FROM category_groups; DELETE FROM parts; DELETE FROM customers; DELETE FROM machines; DELETE FROM staff; DELETE FROM warranty_cards; DELETE FROM responsibility_reasons; DELETE FROM responsibility_departments;');
-    const insertCase = db.prepare('INSERT INTO cases(id,customer,machine,contact,phone,email,address,warranty,order_number,manufactured_date,improvement_unit,report_date,service_date,owner,status,current_handler,description,handling,return_reason,responsibility,is_test,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+    const insertCase = db.prepare('INSERT INTO cases(id,customer,machine,contact,phone,email,address,warranty,order_number,manufactured_date,improvement_unit,report_date,service_date,owner,status,current_handler,pending_action,description,handling,return_reason,responsibility,is_test,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
     const insertCategoryLink = db.prepare('INSERT INTO case_categories(case_id,category_name) VALUES(?,?)');
     const insertPartLink = db.prepare('INSERT INTO case_parts(case_id,sku,name,method,quantity,state) VALUES(?,?,?,?,?,?)');
     const insertInquiry = db.prepare('INSERT INTO case_inquiries(id,case_id,asked_at,asker,respondent,question,answer,created_by_role) VALUES(?,?,?,?,?,?,?,?)');
     const insertMessage = db.prepare('INSERT INTO case_messages(id,case_id,created_at,author_name,author_role,content) VALUES(?,?,?,?,?,?)');
     for (const item of state.cases) {
-      insertCase.run(item.id,item.customer,item.machine,item.contact,item.phone,item.email,item.address,item.warranty,item.orderNumber,item.manufacturedDate,item.improvementUnit,item.reportDate,item.serviceDate,item.owner,item.status,item.currentHandler,item.description,item.handling,item.returnReason,json(item.responsibility),item.isTest ? 1 : 0,item.updated);
+      insertCase.run(item.id,item.customer,item.machine,item.contact,item.phone,item.email,item.address,item.warranty,item.orderNumber,item.manufacturedDate,item.improvementUnit,item.reportDate,item.serviceDate,item.owner,item.status,item.currentHandler,item.pendingAction,item.description,item.handling,item.returnReason,json(item.responsibility),item.isTest ? 1 : 0,item.updated);
       for (const category of item.categories) insertCategoryLink.run(item.id, category);
       for (const part of item.parts) insertPartLink.run(item.id,part.sku,part.name,part.method,part.quantity,part.state);
       for (const inquiry of item.inquiries) insertInquiry.run(inquiry.id,item.id,inquiry.askedAt,inquiry.asker,inquiry.respondent,inquiry.question,inquiry.answer,inquiry.createdByRole);
@@ -469,13 +477,14 @@ function saveBusinessFields(item) {
   for (const name of [...new Set(item.categories)]) category.run(item.id,name);
   if (item.warranty) db.prepare('INSERT OR IGNORE INTO warranty_cards(number,customer,machine) VALUES(?,?,?)').run(item.warranty,item.customer,item.machine);
 }
-function saveServiceFields(id, input, currentStatus, currentHandler = '') {
+function saveServiceFields(id, input, currentStatus, currentHandler = '', currentPendingAction = '') {
   const serviceDate = String(input.serviceDate || '');
   const handling = String(input.handling || '');
   const status = normalizeCaseStatus(input.status || currentStatus);
   const handler = normalizeCurrentHandler(input.currentHandler || currentHandler, status);
+  const pendingAction = normalizePendingAction(currentPendingAction || input.pendingAction, status, handler);
   const parts = Array.isArray(input.parts) ? input.parts.map(part => ({ sku: String(part.sku || ''), name: String(part.name || ''), method: String(part.method || ''), quantity: Math.max(1, Number(part.quantity) || 1), state: String(part.state || '待處理') })).filter(part => part.sku || part.name) : [];
-  db.prepare('UPDATE cases SET service_date=?,handling=?,status=?,current_handler=?,updated=? WHERE id=?').run(serviceDate,handling,status,handler,nowIso(),id);
+  db.prepare('UPDATE cases SET service_date=?,handling=?,status=?,current_handler=?,pending_action=?,updated=? WHERE id=?').run(serviceDate,handling,status,handler,pendingAction,nowIso(),id);
   db.prepare('DELETE FROM case_parts WHERE case_id=?').run(id);
   const insert = db.prepare('INSERT INTO case_parts(case_id,sku,name,method,quantity,state) VALUES(?,?,?,?,?,?)');
   for (const part of parts) insert.run(id,part.sku,part.name,part.method,part.quantity,part.state);
@@ -497,7 +506,7 @@ function createBusinessCase(input) {
     syncCaseMasters(item);
     db.prepare('INSERT INTO cases(id,customer,machine,description,updated,status) VALUES(?,?,?,?,?,\'new\')').run(item.id,item.customer,item.machine,item.description,nowIso());
     saveBusinessFields(item);
-    saveServiceFields(item.id,item,'new','sales');
+    saveServiceFields(item.id,item,'new','sales','sales');
   });
   return caseJson(item.id);
 }
@@ -506,13 +515,13 @@ function updateBusinessCase(id, input, role = 'admin') {
   if (!current) throw new Error('找不到案件。');
   const safeInput = protectCustomerData(input, current, role);
   const item = caseDraft({ ...safeInput, id, status: current.status });
-  transaction(() => { syncCaseMasters(item); saveBusinessFields(item); saveServiceFields(id,item,current.status,current.current_handler); });
+  transaction(() => { syncCaseMasters(item); saveBusinessFields(item); saveServiceFields(id,item,current.status,current.current_handler,current.pending_action); });
   return caseJson(id);
 }
 function updateServiceCase(id, input) {
   const current = caseRecord(id);
   if (!current) throw new Error('找不到案件。');
-  transaction(() => saveServiceFields(id,input,current.status,current.current_handler));
+  transaction(() => saveServiceFields(id,input,current.status,current.current_handler,current.pending_action));
   return caseJson(id);
 }
 function updateSharedCase(id, input, role = 'admin') {
@@ -524,17 +533,17 @@ function updateSharedCase(id, input, role = 'admin') {
   transaction(() => {
     syncCaseMasters(item);
     saveBusinessFields(item);
-    saveServiceFields(id,safeInput,current.status,current.current_handler);
+    saveServiceFields(id,safeInput,current.status,current.current_handler,current.pending_action);
   });
   return caseJson(id);
 }
 const transitions = {
-  submit: { from: ['new','processing'], to: 'processing', handler: 'service' },
-  return_to_business: { from: ['processing'], to: 'processing', handler: 'sales' },
-  send_for_confirmation: { from: ['processing'], to: 'processing', handler: 'sales' },
-  close: { from: ['new','processing'], to: 'closed', handler: 'sales' },
-  return_to_service: { from: ['processing'], to: 'processing', handler: 'service' },
-  void: { from: ['new','processing'], to: 'void', handler: 'sales' }
+  submit: { from: ['new','processing'], to: 'processing', handler: 'service', pendingAction: 'service' },
+  return_to_business: { from: ['processing'], to: 'processing', handler: 'sales', pendingAction: 'sales' },
+  send_for_confirmation: { from: ['processing'], to: 'processing', handler: 'sales', pendingAction: 'sales' },
+  close: { from: ['new','processing'], to: 'closed', handler: 'sales', pendingAction: 'none' },
+  return_to_service: { from: ['processing'], to: 'processing', handler: 'service', pendingAction: 'service' },
+  void: { from: ['new','processing'], to: 'void', handler: 'sales', pendingAction: 'none' }
 };
 function transitionCase(id, action, role, reason = '') {
   const current = caseRecord(id);
@@ -543,7 +552,7 @@ function transitionCase(id, action, role, reason = '') {
   const change = transitions[action];
   if (!change || !change.from.includes(normalizeCaseStatus(current.status))) throw new Error('目前案件狀態不允許這項操作。');
   const returnReason = action === 'return_to_service' ? String(reason || '') : action === 'submit' ? '' : current.return_reason;
-  db.prepare('UPDATE cases SET status=?,current_handler=?,return_reason=?,updated=? WHERE id=?').run(change.to,change.handler || current.current_handler,returnReason,nowIso(),id);
+  db.prepare('UPDATE cases SET status=?,current_handler=?,pending_action=?,return_reason=?,updated=? WHERE id=?').run(change.to,change.handler || current.current_handler,change.pendingAction || normalizePendingAction(current.pending_action,change.to,change.handler || current.current_handler),returnReason,nowIso(),id);
   return caseJson(id);
 }
 function validatePerson(name, existingName = '') {

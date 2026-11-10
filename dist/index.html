@@ -775,14 +775,15 @@
     const handlerLabels = {sales:'業務',service:'售服'};
     const handlerLabel = item => handlerLabels[item?.currentHandler] || '業務';
     const pendingActionLabel = item => {
-      if (!item || ['closed','void'].includes(item.status)) return '—';
-      if (item.status === 'new') return item.currentHandler === 'service' ? '待售服處理' : '待業務處理';
-      return item.currentHandler === 'service' ? '待售服確認' : '待業務確認';
+      if (!item || ['closed','void'].includes(item.status) || item.pendingAction === 'none') return '—';
+      const pendingHandler = item.pendingAction || item.currentHandler;
+      if (item.status === 'new') return pendingHandler === 'service' ? '待售服處理' : '待業務處理';
+      return pendingHandler === 'service' ? '待售服確認' : '待業務確認';
     };
     const isAwaitingMyAction = item => {
       if (!item || !['new','processing'].includes(item.status)) return false;
       const myHandler = currentRole === 'service' ? 'service' : ['sales','admin'].includes(currentRole) ? 'sales' : '';
-      return Boolean(myHandler && item.currentHandler === myHandler);
+      return Boolean(myHandler && (item.pendingAction || item.currentHandler) === myHandler);
     };
     const apiRequest = async (url, options = {}) => {
       const response = await fetch(url, {credentials:'same-origin', headers:{'Content-Type':'application/json', ...(options.headers||{})}, ...options});
@@ -1397,9 +1398,10 @@
     function renderWorkflowActions(item) {
       const actions = [];
       if (currentRole !== 'guest' && !['closed','void'].includes(item.status)) {
-        if ((currentRole === 'sales' && item.currentHandler !== 'service') || (currentRole === 'admin' && item.currentHandler === 'sales')) actions.push(['submit','交由售服查證']);
-        if ((currentRole === 'service' && item.currentHandler !== 'sales') || (currentRole === 'admin' && item.currentHandler === 'service')) actions.push(['return_to_business','回報業務確認']);
-        if (['sales','admin'].includes(currentRole) && item.currentHandler === 'sales') actions.push(['close','結案']);
+        const pendingHandler = item.pendingAction || item.currentHandler;
+        if ((currentRole === 'sales' && pendingHandler !== 'service') || (currentRole === 'admin' && pendingHandler === 'sales')) actions.push(['submit','交由售服查證']);
+        if ((currentRole === 'service' && pendingHandler === 'service') || (currentRole === 'admin' && pendingHandler === 'service')) actions.push(['return_to_business','回報業務確認']);
+        if (['sales','admin'].includes(currentRole) && pendingHandler === 'sales') actions.push(['close','結案']);
       }
       document.getElementById('workflowActions').innerHTML = actions.map(([action,label])=>`<button class="outline-btn" type="button" data-transfer="${action}">${label}</button>`).join('');
       document.getElementById('editCase').hidden = currentRole === 'guest';
@@ -1623,7 +1625,8 @@
       const reportDate = document.getElementById('reportDate').value;
       const dateCode = (reportDate||now.toISOString().slice(0,10)).replaceAll('-','');
       const nextId = editingId || `SV-${dateCode}-${String(cases.filter(item=>item.id.startsWith(`SV-${dateCode}-`)).length+1).padStart(3,'0')}`;
-      const item = {id:nextId,customer:document.getElementById('customer').value.trim(),machine:document.getElementById('machine').value.trim(),contact:document.getElementById('contact').value.trim(),phone:document.getElementById('phone').value.trim(),email:document.getElementById('email').value.trim(),address:document.getElementById('address').value.trim(),warranty:document.getElementById('warranty').value.trim(),orderNumber:document.getElementById('orderNumber').value.trim(),manufacturedDate:document.getElementById('manufacturedDate').value,improvementUnit:editingId ? cases.find(entry=>entry.id===editingId)?.improvementUnit || '' : '',reportDate,serviceDate:document.getElementById('serviceDate').value,owner:document.getElementById('owner').value,status:editingId ? cases.find(entry=>entry.id===editingId)?.status || 'new' : 'new',isTest:document.getElementById('caseIsTest').checked,categories:[...form.querySelectorAll('input[name="categories"]:checked')].map(box=>box.value),description:document.getElementById('description').value.trim(),handling:document.getElementById('handling').value.trim(),inquiries:editingId ? cases.find(entry=>entry.id===editingId)?.inquiries || [] : [],parts,updated:now.toISOString()};
+      const existingItem = editingId ? cases.find(entry=>entry.id===editingId) : null;
+      const item = {id:nextId,customer:document.getElementById('customer').value.trim(),machine:document.getElementById('machine').value.trim(),contact:document.getElementById('contact').value.trim(),phone:document.getElementById('phone').value.trim(),email:document.getElementById('email').value.trim(),address:document.getElementById('address').value.trim(),warranty:document.getElementById('warranty').value.trim(),orderNumber:document.getElementById('orderNumber').value.trim(),manufacturedDate:document.getElementById('manufacturedDate').value,improvementUnit:editingId ? existingItem?.improvementUnit || '' : '',reportDate,serviceDate:document.getElementById('serviceDate').value,owner:document.getElementById('owner').value,status:editingId ? existingItem?.status || 'new' : 'new',currentHandler:editingId ? existingItem?.currentHandler || 'sales' : 'sales',pendingAction:editingId ? existingItem?.pendingAction || '' : 'sales',isTest:document.getElementById('caseIsTest').checked,categories:[...form.querySelectorAll('input[name="categories"]:checked')].map(box=>box.value),description:document.getElementById('description').value.trim(),handling:document.getElementById('handling').value.trim(),inquiries:editingId ? existingItem?.inquiries || [] : [],messages:editingId ? existingItem?.messages || [] : [],parts,updated:now.toISOString()};
       if (currentRole === 'sales' || currentRole === 'service') {
         try {
           const url = editingId ? `/api/cases/${encodeURIComponent(editingId)}/edit` : '/api/cases';
