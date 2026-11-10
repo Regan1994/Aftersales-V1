@@ -76,11 +76,21 @@ test('shared case permissions, business administration, simplified workflow, exp
     responsibilityReasons: [{ department:'品保',name:'檢驗不足',active:true },{ department:'製造',name:'裝配疏失',active:true }]
   };
   assert.equal((await api('PUT','/api/state',{ ...master,revision:initial.data.revision },admin)).status,200);
+  assert.equal((await api('PUT','/api/staff/%E7%8E%8B%E6%A5%AD%E5%8B%99/password',{ password:'sales-person-password' },admin)).status,200);
+  assert.equal((await api('PUT','/api/staff/%E7%8E%8B%E6%A5%AD%E5%8B%99/password',{ password:'short' },admin)).status,400);
+  const names = await api('GET','/api/login-names');
+  assert.ok(names.data.data.some(person=>person.name==='王業務' && person.role==='sales'));
+  const namedLogin = await api('POST','/api/login',{ name:'王業務',password:'sales-person-password' });
+  assert.equal(namedLogin.status,200);
+  assert.equal(namedLogin.data.name,'王業務');
+  const personalSales = namedLogin.headers.get('set-cookie').split(';')[0];
   assert.equal((await api('PUT','/api/state',master,sales)).status,200);
   assert.equal((await api('PUT','/api/state',{ ...master,revision:initial.data.revision },admin)).status,409);
 
   const item = { id:'SV-20261021-001',customer:'甲客戶',machine:'MX-1',contact:'聯絡人',email:'customer@example.com',address:'台北',owner:'王業務',description:'運轉時異音',reportDate:'2026-10-21',categories:['異音'] };
-  assert.equal((await api('POST','/api/cases',item,sales)).status,201);
+  const created = await api('POST','/api/cases',{ ...item,owner:'李售服' },personalSales);
+  assert.equal(created.status,201);
+  assert.equal(created.data.data.owner,'王業務');
   assert.equal((await api('POST','/api/cases',{ ...item,categories:['私自新增類別'] },sales)).status,400);
   assert.equal((await api('GET',`/api/cases/${item.id}`,undefined,sales)).data.data.status,'new');
   assert.equal((await api('GET',`/api/cases/${item.id}`,undefined,service)).data.data.status,'new');
@@ -117,6 +127,17 @@ test('shared case permissions, business administration, simplified workflow, exp
   const inquiry = await api('POST',`/api/cases/${item.id}/inquiries`,{ asker:'王業務',question:'檢討德川精度檢驗表',answer:'' },sales);
   assert.equal(inquiry.status,201);
   assert.equal(inquiry.data.data.createdByRole,'sales');
+  const guestMessage = await api('POST',`/api/cases/${item.id}/messages`,{ content:'訪客不應能留言',authorName:'偽造姓名',authorRole:'admin' });
+  assert.equal(guestMessage.status,403);
+  const message = await api('POST',`/api/cases/${item.id}/messages`,{ content:'請協助確認現場照片。',authorName:'偽造姓名',authorRole:'admin' },personalSales);
+  assert.equal(message.status,201);
+  assert.equal(message.data.data.authorName,'王業務');
+  assert.equal(message.data.data.authorRole,'sales');
+  assert.match(message.data.data.createdAt,/^\d{4}-\d{2}-\d{2}T/);
+  const messageList = await api('GET',`/api/cases/${item.id}/messages`);
+  assert.equal(messageList.status,200);
+  assert.deepEqual(messageList.data.data.map(entry=>entry.content),['請協助確認現場照片。']);
+  assert.deepEqual((await api('GET',`/api/cases/${item.id}`,undefined,service)).data.data.messages.map(entry=>entry.authorName),['王業務']);
   assert.equal((await api('PUT',`/api/cases/${item.id}/inquiries/${inquiry.data.data.id}`,{ asker:'王業務',respondent:'李售服',question:'檢討德川精度檢驗表',answer:'已檢查' },service)).status,200);
   const extraInquiry = await api('POST',`/api/cases/${item.id}/inquiries`,{ asker:'李售服',question:'內部確認' },service);
   assert.equal(extraInquiry.status,201);

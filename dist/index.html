@@ -255,6 +255,16 @@
     .responsibility-row select { width:100%; border:1px solid #dedbd6; border-radius:8px; padding:9px 10px; background:#fff; color:var(--ink); }
     .remove-responsibility { width:34px; height:34px; border:0; border-radius:8px; background:#f7e8e5; color:#a54c3f; font-size:17px; }
     .qa-item p { margin:5px 0; white-space:pre-wrap; }
+    .message-list { display:grid; gap:9px; margin-top:9px; }
+    .message-item { max-width:86%; padding:10px 12px; border:1px solid #dce8e5; border-radius:13px 13px 13px 4px; background:#f4fbf9; }
+    .message-item.mine { margin-left:auto; border-color:#c8ddd8; border-radius:13px 13px 4px 13px; background:#e6f5f0; }
+    .message-meta { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; }
+    .message-meta strong { color:var(--navy-2); font-size:12px; }
+    .message-content { margin:6px 0 0; white-space:pre-wrap; word-break:break-word; line-height:1.6; }
+    .message-form { display:flex; align-items:flex-end; gap:8px; margin-top:11px; }
+    .message-form textarea { flex:1; min-height:42px; max-height:140px; resize:vertical; border:1px solid #dedbd6; border-radius:10px; padding:10px; outline:none; }
+    .message-form button { flex:0 0 auto; min-height:42px; }
+    .legacy-inquiry-block { margin-top:12px; }
     .guest-note { margin:0 0 18px; padding:11px 14px; border:1px solid #cfe4e0; border-radius:11px; background:#f0faf6; color:#17665d; font-size:12px; }
     .login-modal { width:min(430px,100%); }
     .login-help { padding:0 23px 18px; color:var(--muted); font-size:12px; line-height:1.7; }
@@ -461,7 +471,7 @@
         <div class="top-actions"><span class="server-status" id="serverStatus">連線中</span><span class="field-hint" id="identityLabel">訪客瀏覽</span><button class="outline-btn" id="loginButton" type="button">登入</button><button class="outline-btn" id="logoutButton" type="button" hidden>登出</button><button class="outline-btn admin-only" id="openDataModal" type="button">資料備份</button><button class="primary-btn case-writer" id="openModal"><span class="plus">＋</span>新增案件</button></div>
       </header>
 
-      <div class="guest-note" id="guestNote">目前為訪客唯讀模式。請以業務、售服或管理者角色登入後操作。</div>
+      <div class="guest-note" id="guestNote">目前為訪客瀏覽模式，可直接查看案件與進度；要新增、留言、上傳附件或修改時再登入。</div>
 
       <div id="overviewView">
       <section class="metrics" aria-label="案件統計">
@@ -576,14 +586,14 @@
       </div>
 
       <div id="staffView" class="view" hidden>
-        <div class="panel master-intro">管理業務與售服人員。共用密碼不代表個人身分；問答時須手動選擇人員。</div>
+        <div class="panel master-intro">管理可登入的業務、售服與管理者。每次登入都使用個人姓名與密碼。</div>
         <section class="panel">
           <div class="category-toolbar"><div><h2>業務與售服人員</h2><p>新增、修改或停用人員。</p></div><button class="primary-btn admin-only" id="openStaffModal" type="button">＋ 新增人員</button></div>
           <div class="category-filters"><select class="select" id="staffStatusFilter"><option value="all">全部狀態</option><option value="active">啟用中</option><option value="inactive">已停用</option></select></div>
-          <div class="table-wrap"><table class="staff-table"><thead><tr><th>姓名</th><th>角色</th><th>使用案件</th><th>狀態</th><th>操作</th></tr></thead><tbody id="staffRows"></tbody></table></div>
+          <div class="table-wrap"><table class="staff-table"><thead><tr><th>姓名</th><th>角色</th><th>登入</th><th>使用案件</th><th>狀態</th><th>操作</th></tr></thead><tbody id="staffRows"></tbody></table></div>
           <div class="table-footer" id="staffCount"></div>
         </section>
-        <section class="panel settings-panel admin-only"><h2>共用密碼</h2><p>設定業務與售服兩組密碼；變更後該角色現有登入會失效。</p><div class="settings-row"><label>業務密碼 <input id="salesPassword" type="password" minlength="8" autocomplete="new-password" /></label><button class="outline-btn" type="button" data-password-role="sales">儲存業務密碼</button><label>售服密碼 <input id="servicePassword" type="password" minlength="8" autocomplete="new-password" /></label><button class="outline-btn" type="button" data-password-role="service">儲存售服密碼</button></div><p id="passwordStatus" role="status"></p></section>
+        <section class="panel settings-panel"><h2>個人登入</h2><p>由管理者在各人員右側設定或重設密碼；系統不會顯示既有密碼。</p><p id="passwordStatus" role="status"></p></section>
         <section class="panel settings-panel"><h2>責任歸屬選項</h2><p>先建立責任部門，再在各部門下新增原因；停用後不影響歷史案件。</p><form id="responsibilityOptionForm" class="settings-row admin-only"><label>新責任部門 <input id="responsibilityDepartmentName" required /></label><button class="primary-btn" type="submit">新增部門</button></form><div id="responsibilityOptionList"></div></section>
       </div>
     </main>
@@ -594,7 +604,7 @@
       <form id="caseForm">
         <div class="form-grid case-form-grid">
           <div class="case-section case-top-section">
-            <div class="field"><label for="owner">提案者 *</label><select id="owner" required></select></div>
+            <div class="field"><label for="owner">提案者 *</label><select id="owner" required disabled></select><div class="field-hint">依目前登入人員自動帶入。</div></div>
             <div class="field case-time-field"><label>目前時間</label><div class="readonly-field" id="caseCurrentTime">—</div></div>
           </div>
           <div class="case-section">
@@ -646,17 +656,18 @@
   <div class="modal-backdrop" id="customerModal" role="dialog" aria-modal="true" aria-labelledby="customerModalTitle"><div class="modal"><div class="modal-head"><h2 id="customerModalTitle">新增客戶</h2><button class="close" id="closeCustomerModal" aria-label="關閉">×</button></div><form id="customerForm"><div class="form-grid"><div class="field full"><label for="masterCustomerName">客戶名稱 *</label><input id="masterCustomerName" required /></div><div class="field"><label for="masterContact">常用聯絡人</label><input id="masterContact" /></div><div class="field"><label for="masterPhone">電話</label><input id="masterPhone" type="tel" /></div><div class="field"><label for="masterEmail">Email</label><input id="masterEmail" type="email" /></div><div class="field full"><label for="masterAddress">服務地址</label><input id="masterAddress" /></div></div><div class="form-actions"><button class="outline-btn" type="button" id="cancelCustomerModal">取消</button><button class="primary-btn" type="submit" id="saveCustomer">新增客戶</button></div></form></div></div>
   <div class="modal-backdrop" id="machineModal" role="dialog" aria-modal="true" aria-labelledby="machineModalTitle"><div class="modal"><div class="modal-head"><h2 id="machineModalTitle">新增機型</h2><button class="close" id="closeMachineModal" aria-label="關閉">×</button></div><form id="machineForm"><div class="form-grid"><div class="field full"><label for="masterMachineName">機台型號 *</label><input id="masterMachineName" required /></div><div class="field full"><label for="masterMachineNote">備註</label><input id="masterMachineNote" placeholder="例如：適用系列" /></div></div><div class="form-actions"><button class="outline-btn" type="button" id="cancelMachineModal">取消</button><button class="primary-btn" type="submit" id="saveMachine">新增機型</button></div></form></div></div>
 
-  <div class="modal-backdrop" id="staffModal" role="dialog" aria-modal="true" aria-labelledby="staffModalTitle"><div class="modal staff-modal"><div class="modal-head"><div><h2 id="staffModalTitle">新增人員</h2><div class="field-hint">人員管理不會建立個別登入帳號。</div></div><button class="close" id="closeStaffModal" aria-label="關閉">×</button></div><form id="staffForm"><div class="form-grid"><div class="field full"><label for="staffName">姓名 *</label><input id="staffName" required placeholder="例如：王小明" /></div><div class="field"><label for="staffRole">角色</label><select id="staffRole"><option value="sales">業務</option><option value="service">售服</option></select></div><div class="field full"><label class="checkbox-field"><input id="staffActive" type="checkbox" checked />啟用這位人員</label></div></div><div class="form-actions"><button class="outline-btn" type="button" id="cancelStaffModal">取消</button><button class="primary-btn" type="submit" id="saveStaff">新增人員</button></div></form></div></div>
+  <div class="modal-backdrop" id="staffModal" role="dialog" aria-modal="true" aria-labelledby="staffModalTitle"><div class="modal staff-modal"><div class="modal-head"><div><h2 id="staffModalTitle">新增人員</h2><div class="field-hint">建立後可由系統管理者設定個人密碼。</div></div><button class="close" id="closeStaffModal" aria-label="關閉">×</button></div><form id="staffForm"><div class="form-grid"><div class="field full"><label for="staffName">姓名 *</label><input id="staffName" required placeholder="例如：王小明" /></div><div class="field"><label for="staffRole">角色</label><select id="staffRole"><option value="sales">業務</option><option value="service">售服</option><option value="admin">管理者</option></select></div><div class="field full"><label class="checkbox-field"><input id="staffActive" type="checkbox" checked />啟用這位人員</label></div></div><div class="form-actions"><button class="outline-btn" type="button" id="cancelStaffModal">取消</button><button class="primary-btn" type="submit" id="saveStaff">儲存人員</button></div></form></div></div>
 
   <div class="modal-backdrop" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle"><div class="modal data-modal"><div class="modal-head"><div><h2 id="dataModalTitle">資料備份與還原</h2><div class="field-hint">管理共用資料庫的售服資料</div></div><button class="close" id="closeDataModal" aria-label="關閉">×</button></div><div class="data-modal-content"><p>備份檔會包含案件、問題類別、零件、客戶與機型資料。還原會先建立伺服器資料庫備份，再以交易方式覆蓋共用資料。</p><div class="data-actions"><button class="outline-btn data-action" id="downloadBackup" type="button"><strong>下載備份檔</strong><small>保存目前全部資料</small></button><button class="outline-btn data-action" id="selectRestore" type="button"><strong>從備份還原</strong><small>選擇 JSON 備份檔</small></button></div><input id="restoreFile" type="file" accept=".json,application/json" hidden /><div class="field-hint data-status" id="dataStatus" role="status"></div><div class="test-cleaner"><h3>測試資料清理</h3><p>只會永久刪除明確標記為測試的案件及其附件，不影響未標記案件、客戶、機台與保修卡。</p><div class="field-hint" id="testCaseCount">載入測試案件數量中…</div><div class="field"><label for="testDeletePhrase">確認清除時，請輸入「刪除測試資料」</label><input id="testDeletePhrase" autocomplete="off" placeholder="刪除測試資料" /></div><button class="outline-btn danger-btn" id="deleteTestCases" type="button" disabled>清除已標記測試案件</button></div></div></div></div>
 
-  <div class="modal-backdrop" id="loginBackdrop" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="modal login-modal"><div class="modal-head"><div><h2 id="loginTitle">登入售服系統</h2><div class="field-hint">選擇角色並輸入該組共用密碼</div></div><button class="close" id="closeLogin" aria-label="關閉">×</button></div><form id="loginForm"><div class="form-grid"><div class="field full"><label for="loginRole">登入角色</label><select id="loginRole"><option value="sales">業務</option><option value="service">售服</option><option value="admin">管理者</option></select></div><div class="field full"><label for="adminPassword">密碼</label><input id="adminPassword" type="password" autocomplete="current-password" required /></div></div><div class="login-help" id="loginStatus" role="status"></div><div class="form-actions"><button type="button" class="outline-btn" id="cancelLogin">取消</button><button type="submit" class="primary-btn">登入</button></div></form></div></div>
+  <div class="modal-backdrop" id="loginBackdrop" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="modal login-modal"><div class="modal-head"><div><h2 id="loginTitle">登入售服系統</h2><div class="field-hint">選擇姓名並輸入個人密碼</div></div><button class="close" id="closeLogin" aria-label="關閉">×</button></div><form id="loginForm"><div class="form-grid"><div class="field full"><label for="loginName">姓名</label><select id="loginName" required><option value="">載入人員中…</option></select></div><div class="field full"><label for="adminPassword">密碼</label><input id="adminPassword" type="password" autocomplete="current-password" required /></div></div><div class="login-help" id="loginStatus" role="status"></div><div class="form-actions"><button type="button" class="outline-btn" id="cancelLogin">取消</button><button type="submit" class="primary-btn">登入</button></div></form></div></div>
 
   <script>
     const statusLabels = {new:'新建',processing:'處理中',closed:'已結案',void:'作廢'};
     const statusClasses = {new:'new',processing:'processing',closed:'closed',void:'void'};
     let isAdmin = false;
     let currentRole = 'guest';
+    let currentUserName = '';
     let currentRevision = null;
     let cases = [];
     let categories = [];
@@ -787,7 +798,7 @@
     async function loadState() {
       try {
         const session = await apiRequest('/api/session', {method:'GET', headers:{}});
-        currentRole = session.role || 'guest'; isAdmin = ['admin','sales'].includes(currentRole);
+        currentRole = session.role || 'guest'; currentUserName = session.name || ''; isAdmin = ['admin','sales'].includes(currentRole);
         const result = await apiRequest('/api/state', {method:'GET', headers:{}});
         applyState(result.data);
         currentRevision = result.revision;
@@ -817,10 +828,10 @@
     function updatePermissions() {
       document.querySelectorAll('.admin-only').forEach(element => { element.hidden = !isAdmin; });
       document.querySelectorAll('.admin-management').forEach(element => { element.hidden = currentRole === 'guest'; });
-      document.querySelectorAll('.case-writer').forEach(element => { element.hidden = currentRole === 'guest'; });
+      document.querySelectorAll('.case-writer').forEach(element => { element.hidden = false; });
       if (currentRole === 'guest' && ['masters','categories','parts','staff'].includes(currentView)) switchView('overview');
       document.getElementById('masterNavLabel').textContent = isAdmin ? '主檔管理' : '主檔查詢';
-      identityLabel.textContent = {admin:'管理者',sales:'業務',service:'售服',guest:'訪客瀏覽'}[currentRole];
+      identityLabel.textContent = currentRole === 'guest' ? '訪客瀏覽' : `${currentUserName || {admin:'管理者',sales:'業務',service:'售服'}[currentRole]}｜${{admin:'管理者',sales:'業務',service:'售服'}[currentRole]}`;
       document.getElementById('sidebarRole').textContent = identityLabel.textContent;
       document.querySelector('.user-mini .avatar').textContent = {admin:'管',sales:'業',service:'售',guest:'訪'}[currentRole];
       document.getElementById('loginButton').hidden = currentRole !== 'guest';
@@ -828,15 +839,15 @@
       guestNote.hidden = currentRole !== 'guest';
       document.getElementById('exportBar').hidden = currentRole === 'guest';
     }
-    async function loginAdmin(password, role) {
-      const result = await apiRequest('/api/login', {method:'POST', body:JSON.stringify({password,role})});
-      currentRole = result.role; isAdmin = ['admin','sales'].includes(currentRole);
+    async function loginAdmin(password, name) {
+      const result = await apiRequest('/api/login', {method:'POST', body:JSON.stringify({password,name})});
+      currentRole = result.role; currentUserName = result.name || ''; isAdmin = ['admin','sales'].includes(currentRole);
       updatePermissions();
       await loadState();
     }
     async function logoutAdmin() {
       await apiRequest('/api/logout', {method:'POST', body:'{}'});
-      currentRole = 'guest'; isAdmin = false; updatePermissions(); await loadState();
+      currentRole = 'guest'; currentUserName = ''; isAdmin = false; updatePermissions(); await loadState();
     }
     function downloadBackup() {
       const link = document.createElement('a'); link.href = '/api/backup'; link.download = `售服系統備份-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(link); link.click(); link.remove(); setDataStatus('備份檔已下載，伺服器也已建立資料庫快照。');
@@ -1088,9 +1099,10 @@
       const visible = staff.filter(item=>selected==='all' || (selected==='active' && item.active!==false) || (selected==='inactive' && item.active===false));
       staffRows.innerHTML = visible.length ? visible.map(item=>{
         const usage = cases.filter(entry=>entry.owner===item.name).length;
-        const actions = isAdmin ? `<button class="outline-btn" type="button" data-edit-staff="${escapeHtml(item.name)}">編輯</button><button class="outline-btn" type="button" data-toggle-staff="${escapeHtml(item.name)}">${item.active===false?'啟用':'停用'}</button>${usage ? '' : `<button class="outline-btn danger-btn" type="button" data-delete-staff="${escapeHtml(item.name)}">刪除</button>`}` : '<span class="field-hint">唯讀</span>';
-        return `<tr><td><span class="client">${escapeHtml(item.name)}</span></td><td>${item.role==='sales'?'業務':'售服'}</td><td>${usage} 件</td><td><span class="staff-status">${item.active===false?'已停用':'啟用中'}</span></td><td><div class="category-actions">${actions}</div></td></tr>`;
-      }).join('') : '<tr><td class="empty-row" colspan="5">沒有符合條件的人員。</td></tr>';
+        const actions = isAdmin ? `<button class="outline-btn" type="button" data-edit-staff="${escapeHtml(item.name)}">編輯</button><button class="outline-btn" type="button" data-toggle-staff="${escapeHtml(item.name)}">${item.active===false?'啟用':'停用'}</button>${currentRole==='admin'?`<button class="outline-btn" type="button" data-reset-staff-password="${escapeHtml(item.name)}">${item.loginEnabled?'重設密碼':'設定密碼'}</button>`:''}${usage ? '' : `<button class="outline-btn danger-btn" type="button" data-delete-staff="${escapeHtml(item.name)}">刪除</button>`}` : '<span class="field-hint">唯讀</span>';
+        const roleLabel = {admin:'管理者',sales:'業務',service:'售服'}[item.role] || '售服';
+        return `<tr><td><span class="client">${escapeHtml(item.name)}</span></td><td>${roleLabel}</td><td>${item.loginEnabled?'已設定':'尚未設定'}</td><td>${usage} 件</td><td><span class="staff-status">${item.active===false?'已停用':'啟用中'}</span></td><td><div class="category-actions">${actions}</div></td></tr>`;
+      }).join('') : '<tr><td class="empty-row" colspan="6">沒有符合條件的人員。</td></tr>';
       document.getElementById('staffCount').textContent = `顯示 ${visible.length} / ${staff.length} 位人員`;
       renderResponsibilityOptions();
     }
@@ -1268,7 +1280,8 @@
       document.getElementById('reportDate').value = new Date().toISOString().slice(0,10);
       document.getElementById('caseCurrentTime').textContent = formatFormDateTime(new Date());
       document.getElementById('caseIsTest').checked = false;
-      renderOwnerOptions();
+      const ownName = currentUserName && currentUserName !== '管理者' && staff.some(person=>person.name===currentUserName) ? currentUserName : '';
+      renderOwnerOptions(ownName);
       document.getElementById('inquiryList').replaceChildren();
       renderCategories();
     }
@@ -1293,6 +1306,7 @@
       document.querySelector('.other-category').hidden = !isAdmin;
       document.getElementById('categoryHint').textContent = isAdmin ? '新分類會標記為待確認，之後由管理者整理。' : '可選擇現有問題類別；新增類別由管理者處理。';
       document.getElementById('saveCase').textContent = editingId ? '儲存修改' : '建立案件';
+      document.getElementById('owner').disabled = true;
       modal.classList.add('open');
       document.querySelector('.modal',modal).scrollTop = 0;
     }
@@ -1341,13 +1355,22 @@
       try { await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/attachments/open-folder`, {method:'POST', body:'{}'}); alert('已在伺服器電腦開啟案件附件資料夾。'); }
       catch (error) { alert(error.message||'無法開啟伺服器資料夾。'); }
     }
+    function renderMessagePanel(item) {
+      const canAdd = currentRole !== 'guest';
+      const roleLabels = { admin:'管理者', sales:'業務', service:'售服' };
+      const messages = item.messages || [];
+      const list = messages.length ? messages.map(message => `<div class="message-item ${message.authorName===currentUserName?'mine':''}"><div class="message-meta"><strong>${escapeHtml(message.authorName||'—')}</strong><span>${escapeHtml(roleLabels[message.authorRole]||'使用者')}</span><span>${escapeHtml(formatUpdated(message.createdAt))}</span></div><p class="message-content">${escapeHtml(message.content)}</p></div>`).join('') : '<div class="inquiry-empty">尚未有留言，開始這段案件對話吧。</div>';
+      const composer = canAdd ? '<form class="message-form" id="messageForm"><textarea id="messageContent" maxlength="5000" required placeholder="輸入留言…"></textarea><button class="primary-btn" type="submit">送出留言</button></form>' : '<div class="field-hint">登入後即可新增留言。</div>';
+      return `<div class="detail-block"><small>案件留言</small><div class="message-list">${list}</div>${composer}</div>`;
+    }
     function renderInquiryPanel(item) {
+      if (!(item.inquiries||[]).length) return '';
       const canAdd = currentRole !== 'guest';
       const list = (item.inquiries||[]).map(inquiry => {
         const canChange = canAdd;
         return `<div class="qa-item"><small>${escapeHtml(formatUpdated(inquiry.askedAt))} · ${inquiry.createdByRole==='sales'?'業務':inquiry.createdByRole==='service'?'售服':'管理者'}新增</small><p><strong>${escapeHtml(inquiry.asker||'—')}：</strong>${escapeHtml(inquiry.question||'—')}</p><p><strong>${escapeHtml(inquiry.respondent||'待回覆')}：</strong>${escapeHtml(inquiry.answer||'尚未回覆')}</p>${canChange?`<button class="outline-btn" type="button" data-edit-inquiry="${inquiry.id}">編輯</button> <button class="outline-btn danger-btn" type="button" data-delete-inquiry="${inquiry.id}">刪除</button>`:''}</div>`;
       }).join('') || '<p>尚未記錄問題或內部事項。</p>';
-      return `<div class="detail-block"><small>問答／溝通紀錄</small>${list}${canAdd?'<button class="outline-btn" type="button" id="openInquiryForm">＋ 新增問答／內部事項</button>':''}</div>`;
+      return `<div class="detail-block legacy-inquiry-block"><small>既有問答紀錄</small>${list}${canAdd?'<button class="outline-btn" type="button" id="openInquiryForm">＋ 新增舊式問答紀錄</button>':''}</div>`;
     }
     function responsibilityReasonOptions(department, selected = '') {
       const reasons = responsibilityReasons.filter(reason=>reason.department===department && (reason.active || reason.name===selected));
@@ -1388,8 +1411,9 @@
       document.getElementById('detailTitle').textContent = `${item.customer} · ${item.machine}`;
       document.getElementById('detailCaseNo').textContent = item.id;
       const parts = (item.parts||[]).length ? `<div class="detail-block"><small>零件修售清單</small><div class="table-wrap"><table class="detail-parts"><thead><tr><th>料號</th><th>零件</th><th>方式</th><th>數量</th></tr></thead><tbody>${item.parts.map(part=>`<tr><td>${escapeHtml(part.sku||'—')}</td><td>${escapeHtml(part.name||'—')}</td><td>${escapeHtml(part.method)}</td><td>${escapeHtml(part.quantity)}</td></tr>`).join('')}</tbody></table></div></div>` : '';
+      const messages = renderMessagePanel(item);
       const inquiries = renderInquiryPanel(item);
-      document.getElementById('detailContent').innerHTML = `<div class="detail-meta"><div><small>訂單號碼</small><strong>${escapeHtml(item.orderNumber||'—')}</strong></div><div><small>出廠日期</small><strong>${escapeHtml(item.manufacturedDate||'—')}</strong></div><div><small>保修卡號</small><strong>${escapeHtml(item.warranty||'—')}</strong></div><div><small>客戶聯絡人</small><strong>${escapeHtml(item.contact||'—')}</strong></div><div><small>聯絡電話</small><strong>${escapeHtml(item.phone||'—')}</strong></div><div><small>Email</small><strong>${escapeHtml(item.email||'—')}</strong></div><div><small>維修地址</small><strong>${escapeHtml(item.address||'—')}</strong></div><div><small>報修日期</small><strong>${escapeHtml(item.reportDate||'—')}</strong></div><div><small>服務日期</small><strong>${escapeHtml(item.serviceDate||'—')}</strong></div>${item.isTest?'<div><small>資料標記</small><strong>測試案件</strong></div>':''}</div><div class="detail-block"><small>問題類別</small><p>${(item.categories||[]).map(escapeHtml).join('、')||'尚未選擇'}</p></div><div class="detail-block"><small>故障描述</small><p>${escapeHtml(item.description||'—')}</p></div><div class="detail-block"><small>處理情況</small><p>${escapeHtml(item.handling||'尚未填寫')}</p></div>${inquiries}${parts}<div id="detailAttachments"></div>`;
+      document.getElementById('detailContent').innerHTML = `<div class="detail-meta"><div><small>訂單號碼</small><strong>${escapeHtml(item.orderNumber||'—')}</strong></div><div><small>出廠日期</small><strong>${escapeHtml(item.manufacturedDate||'—')}</strong></div><div><small>保修卡號</small><strong>${escapeHtml(item.warranty||'—')}</strong></div><div><small>客戶聯絡人</small><strong>${escapeHtml(item.contact||'—')}</strong></div><div><small>聯絡電話</small><strong>${escapeHtml(item.phone||'—')}</strong></div><div><small>Email</small><strong>${escapeHtml(item.email||'—')}</strong></div><div><small>維修地址</small><strong>${escapeHtml(item.address||'—')}</strong></div><div><small>報修日期</small><strong>${escapeHtml(item.reportDate||'—')}</strong></div><div><small>服務日期</small><strong>${escapeHtml(item.serviceDate||'—')}</strong></div>${item.isTest?'<div><small>資料標記</small><strong>測試案件</strong></div>':''}</div><div class="detail-block"><small>問題類別</small><p>${(item.categories||[]).map(escapeHtml).join('、')||'尚未選擇'}</p></div><div class="detail-block"><small>故障描述</small><p>${escapeHtml(item.description||'—')}</p></div><div class="detail-block"><small>處理情況</small><p>${escapeHtml(item.handling||'尚未填寫')}</p></div>${messages}${inquiries}${parts}<div id="detailAttachments"></div>`;
       document.getElementById('detailContent').insertAdjacentHTML('afterbegin',`<div class="detail-status-grid"><div class="detail-block"><small>案件狀態與待辦</small><div class="detail-status-values"><div><span>案件狀態</span><strong>${escapeHtml(statusLabels[item.status]||item.status)}</strong></div><div><span>目前處理方</span><strong>${escapeHtml(handlerLabel(item))}</strong></div><div><span>待辦</span><strong>${escapeHtml(pendingActionLabel(item))}</strong></div></div></div><div class="detail-block"><small>提案者</small><p>${escapeHtml(item.owner||'—')}</p></div></div>`);
       document.getElementById('detailContent').insertAdjacentHTML('beforeend',renderResponsibilityPanel(item));
       if (item.returnReason) document.getElementById('detailContent').insertAdjacentHTML('beforeend',`<div class="detail-block"><small>退回售服原因</small><p>${escapeHtml(item.returnReason)}</p></div>`);
@@ -1509,13 +1533,24 @@
       }
       staffModal.classList.add('open');
     }
-    document.getElementById('openModal').addEventListener('click', () => openForm());
-    document.getElementById('loginButton').addEventListener('click',()=>{loginStatus.textContent='';loginForm.reset();loginBackdrop.classList.add('open');document.getElementById('adminPassword').focus();});
+    document.getElementById('openModal').addEventListener('click', () => currentRole === 'guest' ? document.getElementById('loginButton').click() : openForm());
+    document.getElementById('loginButton').addEventListener('click',async()=>{
+      loginStatus.textContent='';
+      loginForm.reset();
+      const picker=document.getElementById('loginName');
+      picker.innerHTML='<option value="">載入人員中…</option>';
+      loginBackdrop.classList.add('open');
+      try {
+        const result=await apiRequest('/api/login-names',{method:'GET',headers:{}});
+        picker.innerHTML=`<option value="">請選擇姓名</option>${(result.data||[]).map(person=>`<option value="${escapeHtml(person.name)}">${escapeHtml(person.name)}｜${person.role==='admin'?'管理者':person.role==='sales'?'業務':'售服'}</option>`).join('')}`;
+      } catch(error) { loginStatus.textContent=error.message||'無法載入人員名單。'; }
+      document.getElementById('adminPassword').focus();
+    });
     document.getElementById('logoutButton').addEventListener('click',()=>logoutAdmin().catch(error=>alert(error.message)));
     document.getElementById('closeLogin').addEventListener('click',()=>loginBackdrop.classList.remove('open'));
     document.getElementById('cancelLogin').addEventListener('click',()=>loginBackdrop.classList.remove('open'));
     loginBackdrop.addEventListener('click',event=>{if(event.target===loginBackdrop) loginBackdrop.classList.remove('open');});
-    loginForm.addEventListener('submit',async event=>{event.preventDefault();loginStatus.textContent='登入中…';try{await loginAdmin(document.getElementById('adminPassword').value,document.getElementById('loginRole').value);loginBackdrop.classList.remove('open');}catch(error){loginStatus.textContent=error.message||'登入失敗。';}});
+    loginForm.addEventListener('submit',async event=>{event.preventDefault();loginStatus.textContent='登入中…';try{await loginAdmin(document.getElementById('adminPassword').value,document.getElementById('loginName').value);loginBackdrop.classList.remove('open');}catch(error){loginStatus.textContent=error.message||'登入失敗。';}});
     document.querySelectorAll('.nav-item[data-view]').forEach(button=>button.addEventListener('click',()=>switchView(button.dataset.view)));
     document.getElementById('openDataModal').addEventListener('click',async()=>{setDataStatus('');dataModal.classList.add('open');await refreshTestCaseCount();});
     document.getElementById('closeDataModal').addEventListener('click',()=>dataModal.classList.remove('open'));
@@ -1717,6 +1752,20 @@
         const reason = row?.querySelector('[data-responsibility-reason]');
         if (reason) reason.innerHTML = responsibilityReasonOptions(event.target.value);
       }
+    });
+    document.getElementById('detailContent').addEventListener('submit',async event=>{
+      if (!event.target.matches('#messageForm')) return;
+      event.preventDefault();
+      const input = document.getElementById('messageContent');
+      const content = input.value.trim();
+      if (!content) return;
+      const button = event.target.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/messages`,{method:'POST',body:JSON.stringify({content})});
+        await loadState();
+        openDetail(activeDetailId);
+      } catch (error) { alert(error.message||'留言送出失敗。'); button.disabled = false; }
     });
     document.getElementById('closeInquiryModal').addEventListener('click',()=>document.getElementById('inquiryModal').classList.remove('open'));
     document.getElementById('inquiryForm').addEventListener('submit',async event=>{
@@ -1969,6 +2018,15 @@
       const editButton = event.target.closest('[data-edit-staff]');
       const toggleButton = event.target.closest('[data-toggle-staff]');
       const deleteButton = event.target.closest('[data-delete-staff]');
+      const resetPasswordButton = event.target.closest('[data-reset-staff-password]');
+      if (resetPasswordButton) {
+        const name = resetPasswordButton.dataset.resetStaffPassword;
+        const password = prompt(`請為「${name}」設定新的臨時密碼（至少 8 個字元）。\n系統不會顯示舊密碼。`);
+        if (password === null) return;
+        if (password.length < 8) { alert('密碼至少需要 8 個字元。'); return; }
+        apiRequest(`/api/staff/${encodeURIComponent(name)}/password`,{method:'PUT',body:JSON.stringify({password})}).then(async()=>{document.getElementById('passwordStatus').textContent=`「${name}」的個人密碼已設定。`;await loadState();renderStaffManager();}).catch(error=>alert(error.message||'密碼設定失敗。'));
+        return;
+      }
       if (editButton) { openStaffForm(editButton.dataset.editStaff); return; }
       if (toggleButton) {
         const person = staff.find(item=>item.name===toggleButton.dataset.toggleStaff);

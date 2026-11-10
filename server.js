@@ -88,6 +88,11 @@ db.exec(`
     role TEXT NOT NULL DEFAULT 'service',
     active INTEGER NOT NULL DEFAULT 1
   );
+  CREATE TABLE IF NOT EXISTS staff_accounts (
+    staff_name TEXT PRIMARY KEY REFERENCES staff(name) ON DELETE CASCADE,
+    password_hash TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS responsibility_departments (
     name TEXT PRIMARY KEY,
     active INTEGER NOT NULL DEFAULT 1
@@ -127,6 +132,14 @@ db.exec(`
     answer TEXT NOT NULL DEFAULT '',
     created_by_role TEXT NOT NULL DEFAULT 'admin'
   );
+  CREATE TABLE IF NOT EXISTS case_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    author_name TEXT NOT NULL,
+    author_role TEXT NOT NULL,
+    content TEXT NOT NULL
+  );
   CREATE TABLE IF NOT EXISTS case_attachments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
@@ -142,6 +155,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_case_categories_name ON case_categories(category_name);
   CREATE INDEX IF NOT EXISTS idx_case_parts_sku ON case_parts(sku);
   CREATE INDEX IF NOT EXISTS idx_case_inquiries_case_id ON case_inquiries(case_id);
+  CREATE INDEX IF NOT EXISTS idx_case_messages_case_id ON case_messages(case_id);
   CREATE INDEX IF NOT EXISTS idx_case_attachments_case_id ON case_attachments(case_id);
 `);
 
@@ -232,7 +246,8 @@ function readState() {
     responsibility: jsonArray(row.responsibility), isTest: Boolean(row.is_test), updated: row.updated,
     categories: db.prepare('SELECT category_name FROM case_categories WHERE case_id = ? ORDER BY category_name').all(row.id).map(item => item.category_name),
     parts: db.prepare('SELECT sku,name,method,quantity,state FROM case_parts WHERE case_id = ? ORDER BY id').all(row.id),
-    inquiries: db.prepare('SELECT id,asked_at AS askedAt,asker,respondent,question,answer,created_by_role AS createdByRole FROM case_inquiries WHERE case_id = ? ORDER BY asked_at,id').all(row.id)
+    inquiries: db.prepare('SELECT id,asked_at AS askedAt,asker,respondent,question,answer,created_by_role AS createdByRole FROM case_inquiries WHERE case_id = ? ORDER BY asked_at,id').all(row.id),
+    messages: db.prepare('SELECT id,created_at AS createdAt,author_name AS authorName,author_role AS authorRole,content FROM case_messages WHERE case_id = ? ORDER BY created_at,id').all(row.id)
   }));
   return {
     cases,
@@ -241,7 +256,7 @@ function readState() {
     parts: db.prepare('SELECT sku,name,method,note,active FROM parts ORDER BY sku').all().map(row => ({ ...row, active: Boolean(row.active) })),
     customers: db.prepare('SELECT name,contact,phone,email,address FROM customers ORDER BY name').all(),
     machines: db.prepare('SELECT name,note FROM machines ORDER BY name').all(),
-    staff: db.prepare('SELECT name,role,active FROM staff ORDER BY active DESC,name').all().map(row => ({ ...row, active: Boolean(row.active) })),
+    staff: db.prepare('SELECT staff.name,staff.role,staff.active,EXISTS(SELECT 1 FROM staff_accounts WHERE staff_name=staff.name) AS login_enabled FROM staff ORDER BY active DESC,name').all().map(row => ({ name:row.name, role:row.role, active:Boolean(row.active), loginEnabled:Boolean(row.login_enabled) })),
     warrantyCards: db.prepare('SELECT number,customer,machine FROM warranty_cards ORDER BY customer,number').all(),
     responsibilityDepartments: db.prepare('SELECT name,active FROM responsibility_departments ORDER BY name').all().map(row => ({ ...row, active: Boolean(row.active) })),
     responsibilityReasons: db.prepare('SELECT department,name,active FROM responsibility_reasons ORDER BY department,name').all().map(row => ({ ...row, active: Boolean(row.active) }))
@@ -261,7 +276,8 @@ function normalizeState(input) {
       description: String(item.description || ''), handling: String(item.handling || ''), returnReason: String(item.returnReason || ''), responsibility: Array.isArray(item.responsibility) ? item.responsibility.map(entry => ({ department: String(entry.department || '').trim(), reasons: Array.isArray(entry.reasons) ? entry.reasons.map(String).filter(Boolean) : [] })).filter(entry => entry.department) : [], isTest: Boolean(item.isTest), updated: String(item.updated || nowIso()),
       categories: Array.isArray(item.categories) ? item.categories.map(String).filter(Boolean) : [],
       parts: Array.isArray(item.parts) ? item.parts.map(part => ({ sku: String(part.sku || ''), name: String(part.name || ''), method: String(part.method || ''), quantity: Math.max(1, Number(part.quantity) || 1), state: String(part.state || '待處理') })).filter(part => part.sku || part.name) : [],
-      inquiries: Array.isArray(item.inquiries) ? item.inquiries.map(inquiry => ({ id: Number(inquiry.id) || null, askedAt: String(inquiry.askedAt || nowIso()), asker: String(inquiry.asker || ''), respondent: String(inquiry.respondent || ''), question: String(inquiry.question || ''), answer: String(inquiry.answer || ''), createdByRole: ['admin','sales','service'].includes(inquiry.createdByRole) ? inquiry.createdByRole : 'admin' })).filter(inquiry => inquiry.asker || inquiry.respondent || inquiry.question || inquiry.answer) : []
+      inquiries: Array.isArray(item.inquiries) ? item.inquiries.map(inquiry => ({ id: Number(inquiry.id) || null, askedAt: String(inquiry.askedAt || nowIso()), asker: String(inquiry.asker || ''), respondent: String(inquiry.respondent || ''), question: String(inquiry.question || ''), answer: String(inquiry.answer || ''), createdByRole: ['admin','sales','service'].includes(inquiry.createdByRole) ? inquiry.createdByRole : 'admin' })).filter(inquiry => inquiry.asker || inquiry.respondent || inquiry.question || inquiry.answer) : [],
+      messages: Array.isArray(item.messages) ? item.messages.map(message => ({ id: Number(message.id) || null, createdAt: String(message.createdAt || nowIso()), authorName: String(message.authorName || '').trim(), authorRole: ['admin','sales','service'].includes(message.authorRole) ? message.authorRole : 'admin', content: String(message.content || '').trim() })).filter(message => message.authorName && message.content) : []
     })).map(item => { if (!item.id || !item.customer || !item.machine || !item.description) throw new Error('每筆案件都需要案號、客戶、機型與故障描述。'); return item; });
   const categories = input.categories.map(item => ({ name: String(item.name || '').trim(), group: String(item.group || '待確認').trim() || '待確認', pending: Boolean(item.pending) })).filter(item => item.name);
   const groupNames = new Set(['待確認', ...categories.map(item => item.group)]);
@@ -269,7 +285,7 @@ function normalizeState(input) {
   for (const name of groupNames) if (!groups.some(item => item.name === name)) groups.push({ name, protected: name === '待確認' });
   if (!groups.some(item => item.name === '待確認')) groups.push({ name: '待確認', protected: true });
   const owners = new Set(cases.map(item => item.owner).filter(Boolean));
-  const staff = (Array.isArray(input.staff) ? input.staff : []).map(item => ({ name: String(item.name || '').trim(), role: item.role === 'sales' || (!item.role && owners.has(item.name)) ? 'sales' : 'service', active: item.active !== false })).filter(item => item.name);
+  const staff = (Array.isArray(input.staff) ? input.staff : []).map(item => ({ name: String(item.name || '').trim(), role: ['admin','sales','service'].includes(item.role) ? item.role : (!item.role && owners.has(item.name) ? 'sales' : 'service'), active: item.active !== false })).filter(item => item.name);
   for (const owner of owners) if (!staff.some(item => item.name === owner)) staff.push({ name: owner, role: 'sales', active: true });
   const warrantyCards = (Array.isArray(input.warrantyCards) ? input.warrantyCards : []).map(item => ({ number: String(item.number || '').trim(), customer: String(item.customer || '').trim(), machine: String(item.machine || '').trim() })).filter(item => item.number && item.customer && item.machine);
   const warrantyByNumber = new Map();
@@ -296,19 +312,22 @@ function normalizeState(input) {
 function replaceState(input) {
   const state = normalizeState(input);
   const existingAttachments = db.prepare('SELECT id,case_id,original_name,stored_name,relative_path,mime_type,size,uploaded_at,uploaded_by FROM case_attachments').all();
+  const existingStaffAccounts = db.prepare('SELECT staff_name,password_hash,updated_at FROM staff_accounts').all();
   const tx = db.prepare('BEGIN');
   tx.run();
   try {
-    db.exec('DELETE FROM case_attachments; DELETE FROM case_categories; DELETE FROM case_parts; DELETE FROM case_inquiries; DELETE FROM cases; DELETE FROM categories; DELETE FROM category_groups; DELETE FROM parts; DELETE FROM customers; DELETE FROM machines; DELETE FROM staff; DELETE FROM warranty_cards; DELETE FROM responsibility_reasons; DELETE FROM responsibility_departments;');
+    db.exec('DELETE FROM case_attachments; DELETE FROM case_categories; DELETE FROM case_parts; DELETE FROM case_inquiries; DELETE FROM case_messages; DELETE FROM cases; DELETE FROM categories; DELETE FROM category_groups; DELETE FROM parts; DELETE FROM customers; DELETE FROM machines; DELETE FROM staff; DELETE FROM warranty_cards; DELETE FROM responsibility_reasons; DELETE FROM responsibility_departments;');
     const insertCase = db.prepare('INSERT INTO cases(id,customer,machine,contact,phone,email,address,warranty,order_number,manufactured_date,improvement_unit,report_date,service_date,owner,status,current_handler,description,handling,return_reason,responsibility,is_test,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
     const insertCategoryLink = db.prepare('INSERT INTO case_categories(case_id,category_name) VALUES(?,?)');
     const insertPartLink = db.prepare('INSERT INTO case_parts(case_id,sku,name,method,quantity,state) VALUES(?,?,?,?,?,?)');
     const insertInquiry = db.prepare('INSERT INTO case_inquiries(id,case_id,asked_at,asker,respondent,question,answer,created_by_role) VALUES(?,?,?,?,?,?,?,?)');
+    const insertMessage = db.prepare('INSERT INTO case_messages(id,case_id,created_at,author_name,author_role,content) VALUES(?,?,?,?,?,?)');
     for (const item of state.cases) {
       insertCase.run(item.id,item.customer,item.machine,item.contact,item.phone,item.email,item.address,item.warranty,item.orderNumber,item.manufacturedDate,item.improvementUnit,item.reportDate,item.serviceDate,item.owner,item.status,item.currentHandler,item.description,item.handling,item.returnReason,json(item.responsibility),item.isTest ? 1 : 0,item.updated);
       for (const category of item.categories) insertCategoryLink.run(item.id, category);
       for (const part of item.parts) insertPartLink.run(item.id,part.sku,part.name,part.method,part.quantity,part.state);
       for (const inquiry of item.inquiries) insertInquiry.run(inquiry.id,item.id,inquiry.askedAt,inquiry.asker,inquiry.respondent,inquiry.question,inquiry.answer,inquiry.createdByRole);
+      for (const message of item.messages) insertMessage.run(message.id,item.id,message.createdAt,message.authorName,message.authorRole,message.content);
     }
     const caseIds = new Set(state.cases.map(item => item.id));
     const insertAttachment = db.prepare('INSERT INTO case_attachments(id,case_id,original_name,stored_name,relative_path,mime_type,size,uploaded_at,uploaded_by) VALUES(?,?,?,?,?,?,?,?,?)');
@@ -325,6 +344,8 @@ function replaceState(input) {
     for (const item of state.machines) insertMachine.run(item.name,item.note);
     const insertStaff = db.prepare('INSERT INTO staff(name,role,active) VALUES(?,?,?)');
     for (const item of state.staff) insertStaff.run(item.name,item.role,item.active ? 1 : 0);
+    const insertStaffAccount = db.prepare('INSERT INTO staff_accounts(staff_name,password_hash,updated_at) VALUES(?,?,?)');
+    for (const account of existingStaffAccounts) if (state.staff.some(item => item.name === account.staff_name)) insertStaffAccount.run(account.staff_name,account.password_hash,account.updated_at);
     const insertWarranty = db.prepare('INSERT INTO warranty_cards(number,customer,machine) VALUES(?,?,?)');
     for (const item of state.warrantyCards) insertWarranty.run(item.number,item.customer,item.machine);
     const insertDepartment = db.prepare('INSERT INTO responsibility_departments(name,active) VALUES(?,?)');
@@ -366,12 +387,25 @@ const sessions = new Map();
 const failedLogins = new Map();
 function cleanupSessions() { const cutoff = Date.now(); for (const [token, session] of sessions) if (session.expiresAt <= cutoff) sessions.delete(token); }
 function parseCookies(req) { return Object.fromEntries(String(req.headers.cookie || '').split(';').map(part => part.trim().split('=')).filter(pair => pair.length === 2).map(([key,...value]) => [key, decodeURIComponent(value.join('='))])); }
-function sessionFrom(req) { cleanupSessions(); const token = parseCookies(req).service_desk_session; const session = token && sessions.get(token); return session && session.expiresAt > Date.now() ? session : null; }
+function sessionFrom(req) {
+  cleanupSessions();
+  const token = parseCookies(req).service_desk_session;
+  const session = token && sessions.get(token);
+  if (!session || session.expiresAt <= Date.now()) return null;
+  if (!['管理者','業務','售服'].includes(session.name) && !db.prepare('SELECT 1 FROM staff JOIN staff_accounts ON staff_accounts.staff_name=staff.name WHERE staff.name=? AND staff.active=1').get(session.name)) {
+    sessions.delete(token);
+    return null;
+  }
+  return session;
+}
 function roleFrom(req) { return sessionFrom(req)?.role || 'guest'; }
+function nameFrom(req) { return sessionFrom(req)?.name || ''; }
 function isAdmin(req) { return ['admin', 'sales'].includes(roleFrom(req)); }
+function isSystemAdmin(req) { return roleFrom(req) === 'admin'; }
 function send(res, status, body, headers = {}) { const payload = Buffer.from(typeof body === 'string' ? body : JSON.stringify(body)); res.writeHead(status, { 'Content-Type': typeof body === 'string' ? 'text/html; charset=utf-8' : 'application/json; charset=utf-8', 'Content-Length': payload.length, ...headers }); res.end(payload); }
 function error(res, status, message) { send(res, status, { error: message }); }
 function requireAdmin(req, res) { if (!isAdmin(req)) { error(res, 403, '需要管理者登入才能執行此操作。'); return false; } return true; }
+function requireSystemAdmin(req, res) { if (!isSystemAdmin(req)) { error(res, 403, '只有系統管理者可以管理個人密碼。'); return false; } return true; }
 function requireRole(req, res, ...roles) { if (!roles.includes(roleFrom(req))) { error(res, 403, '目前角色沒有此操作權限。'); return false; } return true; }
 function readRawBody(req, maxBytes) { return new Promise((resolve, reject) => { const advertised = Number(req.headers['content-length'] || 0); if (advertised > maxBytes) return reject(new Error('上傳檔案過大。')); let size = 0; const chunks = []; let settled = false; req.on('data', chunk => { if (settled) return; size += chunk.length; if (size > maxBytes) { settled = true; reject(new Error('上傳檔案過大。')); return; } chunks.push(chunk); }); req.on('end', () => { if (!settled) { settled = true; resolve(Buffer.concat(chunks)); } }); req.on('error', error => { if (!settled) { settled = true; reject(error); } }); }); }
 function readBody(req) { return readRawBody(req, MAX_JSON_BODY_BYTES).then(buffer => { try { return JSON.parse(buffer.toString('utf8') || '{}'); } catch { throw new Error('請提供有效的 JSON 資料。'); } }); }
@@ -531,6 +565,17 @@ function saveInquiry(caseId, input, role, inquiryId = null) {
   else inquiryId = Number(db.prepare('INSERT INTO case_inquiries(case_id,asked_at,asker,respondent,question,answer,created_by_role) VALUES(?,?,?,?,?,?,?)').run(caseId,askedAt,asker,respondent,question,answer,role).lastInsertRowid);
   return db.prepare('SELECT id,asked_at AS askedAt,asker,respondent,question,answer,created_by_role AS createdByRole FROM case_inquiries WHERE id=?').get(inquiryId);
 }
+function saveMessage(caseId, input, role, name) {
+  if (!caseRecord(caseId)) throw new Error('找不到案件。');
+  const content = String(input.content || '').trim();
+  if (!content) throw new Error('請輸入留言內容。');
+  if (content.length > 5000) throw new Error('留言最多 5000 個字元。');
+  const authorName = String(name || '').trim() || ({ admin:'管理者', sales:'業務', service:'售服' }[role] || '使用者');
+  const createdAt = nowIso();
+  const messageId = Number(db.prepare('INSERT INTO case_messages(case_id,created_at,author_name,author_role,content) VALUES(?,?,?,?,?)').run(caseId,createdAt,authorName,role,content).lastInsertRowid);
+  db.prepare('UPDATE cases SET updated=? WHERE id=?').run(createdAt,caseId);
+  return db.prepare('SELECT id,created_at AS createdAt,author_name AS authorName,author_role AS authorRole,content FROM case_messages WHERE id=?').get(messageId);
+}
 function validateResponsibility(input, current = []) {
   if (!Array.isArray(input)) throw new Error('責任歸屬資料格式不正確。');
   if (input.length > 5) throw new Error('一筆案件最多只能新增 5 組責任歸屬。');
@@ -551,17 +596,29 @@ function route(req, res) {
   const parsed = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = parsed.pathname;
   if (req.method === 'GET' && pathname === '/api/health') return send(res, 200, { ok: true, service: 'service-desk', time: nowIso() });
-  if (req.method === 'GET' && pathname === '/api/session') { const role = roleFrom(req); return send(res, 200, { authenticated: role !== 'guest', role }); }
+  if (req.method === 'GET' && pathname === '/api/session') { const role = roleFrom(req); return send(res, 200, { authenticated: role !== 'guest', role, name:nameFrom(req) }); }
+  if (req.method === 'GET' && pathname === '/api/login-names') {
+    const people = db.prepare('SELECT staff.name,staff.role FROM staff JOIN staff_accounts ON staff_accounts.staff_name=staff.name WHERE staff.active=1 ORDER BY staff.role,name').all();
+    return send(res, 200, { data:[{name:'管理者',role:'admin',bootstrap:true}, ...people] });
+  }
   if (req.method === 'POST' && pathname === '/api/login') return readBody(req).then(body => {
     const address = req.socket.remoteAddress || 'unknown'; const attempt = failedLogins.get(address) || { count: 0, blockedUntil: 0 };
     if (attempt.blockedUntil > Date.now()) return error(res, 429, '登入嘗試過於頻繁，請稍後再試。');
     const password = String(body.password || '');
-    const role = ['admin','sales','service'].includes(body.role) ? body.role : 'admin';
-    if (!verifyPassword(password, setting(`${role}_password_hash`))) {
+    const loginName = String(body.name || '').trim();
+    let role = ['admin','sales','service'].includes(body.role) ? body.role : 'admin';
+    let name = role === 'admin' ? '管理者' : role === 'sales' ? '業務' : '售服';
+    let passwordHash = setting(`${role}_password_hash`);
+    if (loginName && loginName !== '管理者') {
+      const account = db.prepare('SELECT staff.name,staff.role,staff_accounts.password_hash FROM staff JOIN staff_accounts ON staff_accounts.staff_name=staff.name WHERE staff.name=? AND staff.active=1').get(loginName);
+      if (account) { role = account.role; name = account.name; passwordHash = account.password_hash; }
+      else passwordHash = '';
+    }
+    if (!verifyPassword(password, passwordHash)) {
       attempt.count += 1; if (attempt.count >= 5) { attempt.count = 0; attempt.blockedUntil = Date.now() + 60_000; } failedLogins.set(address, attempt);
       return setTimeout(() => error(res, 401, '此角色密碼不正確，或尚未設定。'), 350);
     }
-    failedLogins.delete(address); const token = crypto.randomBytes(32).toString('hex'); sessions.set(token, { role, expiresAt: Date.now() + SESSION_TTL_MS }); setSessionCookie(res, token); return send(res, 200, { authenticated: true, role });
+    failedLogins.delete(address); const token = crypto.randomBytes(32).toString('hex'); sessions.set(token, { role, name, expiresAt: Date.now() + SESSION_TTL_MS }); setSessionCookie(res, token); return send(res, 200, { authenticated: true, role, name });
   }).catch(e => error(res, 400, e.message));
   if (req.method === 'POST' && pathname === '/api/logout') { const token = parseCookies(req).service_desk_session; if (token) sessions.delete(token); setSessionCookie(res, '', 0); return send(res, 200, { authenticated: false, role: 'guest' }); }
   if (req.method === 'GET' && pathname === '/api/passwords') { if (!requireAdmin(req,res)) return; return send(res,200,{ data: { sales: Boolean(setting('sales_password_hash')), service: Boolean(setting('service_password_hash')) } }); }
@@ -576,6 +633,19 @@ function route(req, res) {
       return send(res,200,{ data: { updated: true } });
     }).catch(e => error(res,400,e.message));
   }
+  const staffPasswordMatch = pathname.match(/^\/api\/staff\/([^/]+)\/password$/);
+  if (staffPasswordMatch && req.method === 'PUT') {
+    if (!requireSystemAdmin(req,res)) return;
+    const name = decodeURIComponent(staffPasswordMatch[1]);
+    return readBody(req).then(body => {
+      const password = String(body.password || '');
+      if (password.length < 8) return error(res,400,'個人密碼至少需要 8 個字元。');
+      if (!db.prepare('SELECT 1 FROM staff WHERE name=? AND active=1').get(name)) return error(res,404,'找不到啟用中的人員。');
+      db.prepare('INSERT INTO staff_accounts(staff_name,password_hash,updated_at) VALUES(?,?,?) ON CONFLICT(staff_name) DO UPDATE SET password_hash=excluded.password_hash,updated_at=excluded.updated_at').run(name,hashPassword(password),nowIso());
+      for (const [token,session] of sessions) if (session.name === name) sessions.delete(token);
+      return send(res,200,{ data:{ name, loginEnabled:true } });
+    }).catch(e => error(res,400,e.message));
+  }
   if (req.method === 'GET' && pathname === '/api/state') return send(res, 200, { data: readState(), revision: stateRevision() });
   if (req.method === 'GET' && pathname === '/api/test-data/count') { if (!requireAdmin(req, res)) return; return send(res, 200, { data: { cases: db.prepare('SELECT COUNT(*) AS count FROM cases WHERE is_test = 1').get().count } }); }
   if (req.method === 'DELETE' && pathname === '/api/test-data') { if (!requireAdmin(req, res)) return; return send(res, 200, { data: { deleted: deleteTestCases() } }); }
@@ -587,9 +657,13 @@ function route(req, res) {
   if (req.method === 'GET' && pathname === '/api/cases') return send(res, 200, { data: readState().cases });
   if (req.method === 'POST' && pathname === '/api/cases') {
     if (!requireRole(req,res,'sales','service','admin')) return;
-    return readBody(req).then(body => send(res,201,{ data: createBusinessCase(body.data || body) })).catch(e => error(res,400,e.message));
+    return readBody(req).then(body => {
+      const input = { ...(body.data || body) };
+      if (nameFrom(req) && !['管理者','業務','售服'].includes(nameFrom(req))) input.owner = nameFrom(req);
+      return send(res,201,{ data: createBusinessCase(input) });
+    }).catch(e => error(res,400,e.message));
   }
-  const caseActionMatch = pathname.match(/^\/api\/cases\/([^/]+)\/(edit|business|service|transition|responsibility|inquiries)(?:\/(\d+))?$/);
+  const caseActionMatch = pathname.match(/^\/api\/cases\/([^/]+)\/(edit|business|service|transition|responsibility|inquiries|messages)(?:\/(\d+))?$/);
   if (caseActionMatch) {
     const [,encodedId,action,inquiryId] = caseActionMatch;
     const id = decodeURIComponent(encodedId);
@@ -623,6 +697,12 @@ function route(req, res) {
         db.prepare('DELETE FROM case_inquiries WHERE id=?').run(Number(inquiryId));
         return send(res,200,{ data: { deleted: true } });
       }
+    }
+    if (action === 'messages') {
+      if (req.method === 'GET' && !inquiryId) return caseRecord(id) ? send(res,200,{ data: caseJson(id).messages }) : error(res,404,'找不到案件。');
+      if (inquiryId) return error(res,405,'留言建立後不可修改或刪除。');
+      if (!requireRole(req,res,'sales','service','admin')) return;
+      if (req.method === 'POST') return readBody(req).then(body => send(res,201,{ data: saveMessage(id,body.data || body,role,nameFrom(req)) })).catch(e => error(res,400,e.message));
     }
   }
   const caseMatch = pathname.match(/^\/api\/cases\/([^/]+)$/);

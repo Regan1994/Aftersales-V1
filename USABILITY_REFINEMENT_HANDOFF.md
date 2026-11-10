@@ -1,19 +1,20 @@
 # 售服系統｜易用性調整最新交接
 
-更新日期：2026-10-22  
+更新日期：2026-10-29
 目前分支：`codex/service-account-refinement`
-本輪基底提交：`ea72159`（業務帳號階段完成；最新提交請以 `git log -1` 為準）
+最新已推送提交：`e7d3257`（本機與 `origin/codex/service-account-refinement` 一致）
 
 > 本文件是目前功能與流程的主要交接文件。部署操作以 `WINDOWS_DEPLOYMENT.md` 為準；`HANDOFF.md`、`NEW_CHAT_HANDOFF.md` 與 `SHARED_SERVER_PLAN.md` 主要保留歷史背景，不代表目前分支狀態。
 
 ## 新對話接手方式
 
 1. 完整閱讀本文件。
-2. 查看 `git status --short --branch`、目前差異及相關程式。
-3. 保留工作區所有修改，不可 reset、checkout 覆蓋或清除資料。
-4. 使用者會先描述實際操作問題；先整理、確認及提出方案。
-5. 使用者未明確同意修改前，不修改程式。
-6. 獲得同意後再依最新說法修改，修改後執行本文列出的檢查。
+2. 完整閱讀 `DEVELOPMENT_WORKFLOW.md`，依其中的開發與驗證流程工作。
+3. 查看 `git status --short --branch`、`git log -1 --oneline --decorate`、目前差異及相關程式。
+4. 保留工作區所有修改，不可 reset、checkout 覆蓋或清除資料。2026-10-29 的文件整理可能尚未提交，屬刻意保留內容。
+5. 使用者會先描述實際操作問題；先整理、確認及提出方案。
+6. 使用者未明確同意修改前，不修改程式。
+7. 獲得同意後再依最新說法修改，修改後執行本文列出的檢查。
 
 `POST_DEMO_REQUIREMENTS_HANDOFF.md` 是較早期背景資料；若內容衝突，以本文件及使用者最新說法為準。
 
@@ -169,6 +170,8 @@
   - 共用案件權限、業務管理權限、售服不可修改訂單號碼、簡化流程、責任歸屬、問答、附件、匯出與備份測試
 - `WINDOWS_DEPLOYMENT.md`
   - Windows 部署、共用密碼及備份說明
+- `DEVELOPMENT_WORKFLOW.md`
+  - 需求確認、實作、驗證、提交、推送及跨電腦接續方式
 
 ## 目前驗證結果
 
@@ -191,11 +194,12 @@ git diff --check
 ## 分支與工作區注意事項
 
 - 工作分支：`codex/service-account-refinement`。
-- 本輪從 `ea72159` 開始，已保留先前完成的業務帳號成果；最新提交請以 `git log -1 --oneline --decorate` 確認。
+- 最新已推送提交：`e7d3257`；遠端追蹤分支為 `origin/codex/service-account-refinement`。
+- 2026-10-29 已更新文件索引、交接內容並新增開發流程文件；若新視窗看到這些文件尚未提交，必須保留。
 - 後續修改只應在此分支進行，不要合併、切換或修改主分支，也不要把歷史交接文件中的舊分支名稱當成目前分支。
 - 使用者先前已完成舊資料清除，不要再次清除、還原或重匯資料。
 - `server.js` 既有的資料庫還原格式修正需保留。
 
 ## 新對話建議開場
 
-> 我已讀取最新易用性調整交接，會保留 `codex/service-account-refinement` 與所有工作區修改。現在版本已完成四種狀態、業務／售服往返流程、售服欄位權限、兩段式問題類別選擇、待辦提示與結案責任歸屬操作。你可以直接繼續測試並告訴我下一個問題；我會先整理，等你確認後再修改。
+> 我已完整閱讀 `DOCUMENTATION_INDEX.md`、`USABILITY_REFINEMENT_HANDOFF.md`、`DEVELOPMENT_WORKFLOW.md` 與 `WINDOWS_DEPLOYMENT.md`，並確認目前分支、最新提交及工作區差異。我會保留 `codex/service-account-refinement` 與所有既有修改；先釐清並整理你實際操作遇到的問題，得到同意後才修改，完成後依文件執行測試與差異檢查。
