@@ -585,6 +585,19 @@ function saveMessage(caseId, input, role, name) {
   db.prepare('UPDATE cases SET updated=? WHERE id=?').run(createdAt,caseId);
   return db.prepare('SELECT id,created_at AS createdAt,author_name AS authorName,author_role AS authorRole,content FROM case_messages WHERE id=?').get(messageId);
 }
+function updateMessage(caseId, messageId, input, role, name) {
+  const existing = db.prepare('SELECT * FROM case_messages WHERE id=? AND case_id=?').get(messageId,caseId);
+  if (!existing) throw new Error('找不到留言。');
+  if (existing.author_role !== role || existing.author_name !== String(name || '').trim()) {
+    const denied = new Error('只能編輯自己送出的留言。'); denied.status = 403; throw denied;
+  }
+  const content = String(input.content || '').trim();
+  if (!content) throw new Error('請輸入留言內容。');
+  if (content.length > 5000) throw new Error('留言最多 5000 個字元。');
+  db.prepare('UPDATE case_messages SET content=? WHERE id=? AND case_id=?').run(content,messageId,caseId);
+  db.prepare('UPDATE cases SET updated=? WHERE id=?').run(nowIso(),caseId);
+  return db.prepare('SELECT id,created_at AS createdAt,author_name AS authorName,author_role AS authorRole,content FROM case_messages WHERE id=?').get(messageId);
+}
 function validateResponsibility(input, current = []) {
   if (!Array.isArray(input)) throw new Error('責任歸屬資料格式不正確。');
   if (input.length > 5) throw new Error('一筆案件最多只能新增 5 組責任歸屬。');
@@ -709,9 +722,10 @@ function route(req, res) {
     }
     if (action === 'messages') {
       if (req.method === 'GET' && !inquiryId) return caseRecord(id) ? send(res,200,{ data: caseJson(id).messages }) : error(res,404,'找不到案件。');
-      if (inquiryId) return error(res,405,'留言建立後不可修改或刪除。');
       if (!requireRole(req,res,'sales','service','admin')) return;
       if (req.method === 'POST') return readBody(req).then(body => send(res,201,{ data: saveMessage(id,body.data || body,role,nameFrom(req)) })).catch(e => error(res,400,e.message));
+      if (req.method === 'PUT' && inquiryId) return readBody(req).then(body => send(res,200,{ data: updateMessage(id,Number(inquiryId),body.data || body,role,nameFrom(req)) })).catch(e => error(res,e.status || 400,e.message));
+      if (inquiryId) return error(res,405,'留言只允許編輯內容，不能刪除。');
     }
   }
   const caseMatch = pathname.match(/^\/api\/cases\/([^/]+)$/);

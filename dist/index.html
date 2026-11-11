@@ -261,6 +261,11 @@
     .message-meta { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; }
     .message-meta strong { color:var(--navy-2); font-size:12px; }
     .message-content { margin:6px 0 0; white-space:pre-wrap; word-break:break-word; line-height:1.6; }
+    .message-actions { display:flex; justify-content:flex-end; gap:6px; margin-top:7px; }
+    .message-actions .outline-btn { min-height:27px; padding:0 8px; font-size:11px; }
+    .message-edit-input { width:100%; min-height:64px; resize:vertical; border:1px solid #c9dcd8; border-radius:8px; padding:8px; outline:none; font:inherit; color:var(--ink); }
+    .message-edit-actions { display:flex; justify-content:flex-end; gap:6px; margin-top:7px; }
+    .message-edit-actions button { min-height:30px; padding:0 9px; font-size:11px; }
     .message-form { display:flex; align-items:flex-end; gap:8px; margin-top:11px; }
     .message-form textarea { flex:1; min-height:42px; max-height:140px; resize:vertical; border:1px solid #dedbd6; border-radius:10px; padding:10px; outline:none; }
     .message-form button { flex:0 0 auto; min-height:42px; }
@@ -1360,7 +1365,7 @@
       const canAdd = currentRole !== 'guest';
       const roleLabels = { admin:'管理者', sales:'業務', service:'售服' };
       const messages = item.messages || [];
-      const list = messages.length ? messages.map(message => `<div class="message-item ${message.authorName===currentUserName?'mine':''}"><div class="message-meta"><strong>${escapeHtml(message.authorName||'—')}</strong><span>${escapeHtml(roleLabels[message.authorRole]||'使用者')}</span><span>${escapeHtml(formatUpdated(message.createdAt))}</span></div><p class="message-content">${escapeHtml(message.content)}</p></div>`).join('') : '<div class="inquiry-empty">尚未有留言，開始這段案件對話吧。</div>';
+      const list = messages.length ? messages.map(message => { const canEdit = canAdd && message.authorName===currentUserName && message.authorRole===currentRole; return `<div class="message-item ${message.authorName===currentUserName?'mine':''}" data-message-id="${message.id}"><div class="message-meta"><strong>${escapeHtml(message.authorName||'—')}</strong><span>${escapeHtml(roleLabels[message.authorRole]||'使用者')}</span><span>${escapeHtml(formatUpdated(message.createdAt))}</span></div><p class="message-content">${escapeHtml(message.content)}</p>${canEdit?`<div class="message-actions"><button class="outline-btn" type="button" data-edit-message="${message.id}">編輯</button></div>`:''}</div>`; }).join('') : '<div class="inquiry-empty">尚未有留言，開始這段案件對話吧。</div>';
       const composer = canAdd ? '<form class="message-form" id="messageForm"><textarea id="messageContent" maxlength="5000" required placeholder="輸入留言…"></textarea><button class="primary-btn" type="submit">送出留言</button></form>' : '<div class="field-hint">登入後即可新增留言。</div>';
       return `<div class="detail-block"><small>案件留言</small><div class="message-list">${list}</div>${composer}</div>`;
     }
@@ -1698,6 +1703,31 @@
       } catch (error) { alert(error.message||'案件轉交失敗。'); }
     });
     document.getElementById('detailContent').addEventListener('click',async event=>{
+      const editMessage = event.target.closest('[data-edit-message]');
+      if (editMessage) {
+        const message = cases.find(item=>item.id===activeDetailId)?.messages?.find(entry=>entry.id===Number(editMessage.dataset.editMessage));
+        const bubble = editMessage.closest('[data-message-id]');
+        if (!message || !bubble) return;
+        bubble.querySelector('.message-content').outerHTML = `<textarea class="message-edit-input" maxlength="5000">${escapeHtml(message.content)}</textarea>`;
+        bubble.querySelector('.message-actions').innerHTML = '<button class="outline-btn" type="button" data-cancel-message-edit>取消</button><button class="primary-btn" type="button" data-save-message-edit>儲存</button>';
+        bubble.querySelector('.message-edit-input').focus();
+        return;
+      }
+      if (event.target.closest('[data-cancel-message-edit]')) { openDetail(activeDetailId); return; }
+      const saveMessageButton = event.target.closest('[data-save-message-edit]');
+      if (saveMessageButton) {
+        const bubble = saveMessageButton.closest('[data-message-id]');
+        const input = bubble?.querySelector('.message-edit-input');
+        const content = input?.value.trim();
+        if (!content) { alert('請輸入留言內容。'); return; }
+        saveMessageButton.disabled = true;
+        try {
+          await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/messages/${bubble.dataset.messageId}`,{method:'PUT',body:JSON.stringify({content})});
+          await loadState();
+          openDetail(activeDetailId);
+        } catch (error) { alert(error.message||'留言編輯失敗。'); saveMessageButton.disabled = false; }
+        return;
+      }
       if (event.target.closest('#openInquiryForm')) { openInquiryForm(); return; }
       const edit = event.target.closest('[data-edit-inquiry]');
       if (edit) { openInquiryForm(Number(edit.dataset.editInquiry)); return; }

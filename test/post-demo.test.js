@@ -136,9 +136,14 @@ test('shared case permissions, business administration, simplified workflow, exp
   assert.equal(message.data.data.authorName,'王業務');
   assert.equal(message.data.data.authorRole,'sales');
   assert.match(message.data.data.createdAt,/^\d{4}-\d{2}-\d{2}T/);
+  const editedMessage = await api('PUT',`/api/cases/${item.id}/messages/${message.data.data.id}`,{ content:'請協助確認現場照片，謝謝。',authorName:'偽造姓名',authorRole:'admin' },personalSales);
+  assert.equal(editedMessage.status,200);
+  assert.equal(editedMessage.data.data.content,'請協助確認現場照片，謝謝。');
+  assert.equal(editedMessage.data.data.authorName,'王業務');
+  assert.equal((await api('PUT',`/api/cases/${item.id}/messages/${message.data.data.id}`,{ content:'不應修改別人的留言' },service)).status,403);
   const messageList = await api('GET',`/api/cases/${item.id}/messages`);
   assert.equal(messageList.status,200);
-  assert.deepEqual(messageList.data.data.map(entry=>entry.content),['請協助確認現場照片。']);
+  assert.deepEqual(messageList.data.data.map(entry=>entry.content),['請協助確認現場照片，謝謝。']);
   assert.deepEqual((await api('GET',`/api/cases/${item.id}`,undefined,service)).data.data.messages.map(entry=>entry.authorName),['王業務']);
   assert.equal((await api('PUT',`/api/cases/${item.id}/inquiries/${inquiry.data.data.id}`,{ asker:'王業務',respondent:'李售服',question:'檢討德川精度檢驗表',answer:'已檢查' },service)).status,200);
   const extraInquiry = await api('POST',`/api/cases/${item.id}/inquiries`,{ asker:'李售服',question:'內部確認' },service);
