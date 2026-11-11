@@ -87,7 +87,8 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS staff (
     name TEXT PRIMARY KEY,
     role TEXT NOT NULL DEFAULT 'service',
-    active INTEGER NOT NULL DEFAULT 1
+    active INTEGER NOT NULL DEFAULT 1,
+    sort_order INTEGER NOT NULL DEFAULT 0
   );
   CREATE TABLE IF NOT EXISTS staff_accounts (
     staff_name TEXT PRIMARY KEY REFERENCES staff(name) ON DELETE CASCADE,
@@ -178,6 +179,8 @@ addColumn('cases', 'pending_action', "TEXT NOT NULL DEFAULT ''");
 addColumn('customers', 'email', "TEXT NOT NULL DEFAULT ''");
 const staffRolesWereMissing = !db.prepare('PRAGMA table_info(staff)').all().some(column => column.name === 'role');
 addColumn('staff', 'role', "TEXT NOT NULL DEFAULT 'service'");
+const staffOrderWasMissing = !db.prepare('PRAGMA table_info(staff)').all().some(column => column.name === 'sort_order');
+addColumn('staff', 'sort_order', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('case_inquiries', 'created_by_role', "TEXT NOT NULL DEFAULT 'admin'");
 
 if (currentHandlerWasMissing) {
@@ -191,9 +194,15 @@ for (const row of db.prepare('SELECT DISTINCT group_name AS name FROM categories
   db.prepare('INSERT OR IGNORE INTO category_groups(name, protected) VALUES(?, 0)').run(row.name);
 }
 for (const row of db.prepare('SELECT DISTINCT owner AS name FROM cases WHERE TRIM(owner) <> \'\'').all()) {
-  db.prepare('INSERT OR IGNORE INTO staff(name, active) VALUES(?, 1)').run(row.name);
+  const nextOrder = db.prepare('SELECT COALESCE(MAX(sort_order), 0) + 1 AS value FROM staff').get().value;
+  db.prepare('INSERT OR IGNORE INTO staff(name, active, sort_order) VALUES(?, 1, ?)').run(row.name, nextOrder);
 }
 if (staffRolesWereMissing) db.exec("UPDATE staff SET role='sales' WHERE name IN (SELECT DISTINCT owner FROM cases WHERE TRIM(owner) <> '')");
+if (staffOrderWasMissing) {
+  const setStaffOrder = db.prepare('UPDATE staff SET sort_order=? WHERE name=?');
+  let position = 1;
+  for (const row of db.prepare('SELECT name FROM staff ORDER BY active DESC,name').all()) setStaffOrder.run(position++, row.name);
+}
 for (const row of db.prepare('SELECT warranty AS number,customer,machine FROM cases WHERE TRIM(warranty) <> \'\' ORDER BY updated,id').all()) {
   db.prepare('INSERT OR IGNORE INTO warranty_cards(number,customer,machine) VALUES(?,?,?)').run(row.number,row.customer,row.machine);
 }
@@ -264,7 +273,7 @@ function readState() {
     parts: db.prepare('SELECT sku,name,method,note,active FROM parts ORDER BY sku').all().map(row => ({ ...row, active: Boolean(row.active) })),
     customers: db.prepare('SELECT name,contact,phone,email,address FROM customers ORDER BY name').all(),
     machines: db.prepare('SELECT name,note FROM machines ORDER BY name').all(),
-    staff: db.prepare('SELECT staff.name,staff.role,staff.active,EXISTS(SELECT 1 FROM staff_accounts WHERE staff_name=staff.name) AS login_enabled FROM staff ORDER BY active DESC,name').all().map(row => ({ name:row.name, role:row.role, active:Boolean(row.active), loginEnabled:Boolean(row.login_enabled) })),
+    staff: db.prepare('SELECT staff.name,staff.role,staff.active,staff.sort_order AS sortOrder,EXISTS(SELECT 1 FROM staff_accounts WHERE staff_name=staff.name) AS login_enabled FROM staff ORDER BY staff.sort_order,name').all().map(row => ({ name:row.name, role:row.role, active:Boolean(row.active), sortOrder:row.sortOrder, loginEnabled:Boolean(row.login_enabled) })),
     warrantyCards: db.prepare('SELECT number,customer,machine FROM warranty_cards ORDER BY customer,number').all(),
     responsibilityDepartments: db.prepare('SELECT name,active FROM responsibility_departments ORDER BY name').all().map(row => ({ ...row, active: Boolean(row.active) })),
     responsibilityReasons: db.prepare('SELECT department,name,active FROM responsibility_reasons ORDER BY department,name').all().map(row => ({ ...row, active: Boolean(row.active) }))
@@ -293,8 +302,8 @@ function normalizeState(input) {
   for (const name of groupNames) if (!groups.some(item => item.name === name)) groups.push({ name, protected: name === '待確認' });
   if (!groups.some(item => item.name === '待確認')) groups.push({ name: '待確認', protected: true });
   const owners = new Set(cases.map(item => item.owner).filter(Boolean));
-  const staff = (Array.isArray(input.staff) ? input.staff : []).map(item => ({ name: String(item.name || '').trim(), role: ['admin','sales','service'].includes(item.role) ? item.role : (!item.role && owners.has(item.name) ? 'sales' : 'service'), active: item.active !== false })).filter(item => item.name);
-  for (const owner of owners) if (!staff.some(item => item.name === owner)) staff.push({ name: owner, role: 'sales', active: true });
+  const staff = (Array.isArray(input.staff) ? input.staff : []).map((item, index) => ({ name: String(item.name || '').trim(), role: ['admin','sales','service'].includes(item.role) ? item.role : (!item.role && owners.has(item.name) ? 'sales' : 'service'), active: item.active !== false, sortOrder:index + 1 })).filter(item => item.name);
+  for (const owner of owners) if (!staff.some(item => item.name === owner)) staff.push({ name: owner, role: 'sales', active: true, sortOrder:staff.length + 1 });
   const warrantyCards = (Array.isArray(input.warrantyCards) ? input.warrantyCards : []).map(item => ({ number: String(item.number || '').trim(), customer: String(item.customer || '').trim(), machine: String(item.machine || '').trim() })).filter(item => item.number && item.customer && item.machine);
   const warrantyByNumber = new Map();
   for (const card of [...warrantyCards, ...cases.filter(item => item.warranty).map(item => ({ number: item.warranty.trim(), customer: item.customer, machine: item.machine }))]) {
@@ -324,7 +333,7 @@ function replaceState(input) {
   const tx = db.prepare('BEGIN');
   tx.run();
   try {
-    db.exec('DELETE FROM case_attachments; DELETE FROM case_categories; DELETE FROM case_parts; DELETE FROM case_inquiries; DELETE FROM case_messages; DELETE FROM cases; DELETE FROM categories; DELETE FROM category_groups; DELETE FROM parts; DELETE FROM customers; DELETE FROM machines; DELETE FROM staff; DELETE FROM warranty_cards; DELETE FROM responsibility_reasons; DELETE FROM responsibility_departments;');
+    db.exec('DELETE FROM case_attachments; DELETE FROM case_categories; DELETE FROM case_parts; DELETE FROM case_inquiries; DELETE FROM case_messages; DELETE FROM cases; DELETE FROM categories; DELETE FROM category_groups; DELETE FROM parts; DELETE FROM customers; DELETE FROM machines; DELETE FROM staff_accounts; DELETE FROM staff; DELETE FROM warranty_cards; DELETE FROM responsibility_reasons; DELETE FROM responsibility_departments;');
     const insertCase = db.prepare('INSERT INTO cases(id,customer,machine,contact,phone,email,address,warranty,order_number,manufactured_date,improvement_unit,report_date,service_date,owner,status,current_handler,pending_action,description,handling,return_reason,responsibility,is_test,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
     const insertCategoryLink = db.prepare('INSERT INTO case_categories(case_id,category_name) VALUES(?,?)');
     const insertPartLink = db.prepare('INSERT INTO case_parts(case_id,sku,name,method,quantity,state) VALUES(?,?,?,?,?,?)');
@@ -350,8 +359,8 @@ function replaceState(input) {
     for (const item of state.customers) insertCustomer.run(item.name,item.contact,item.phone,item.email,item.address);
     const insertMachine = db.prepare('INSERT INTO machines(name,note) VALUES(?,?)');
     for (const item of state.machines) insertMachine.run(item.name,item.note);
-    const insertStaff = db.prepare('INSERT INTO staff(name,role,active) VALUES(?,?,?)');
-    for (const item of state.staff) insertStaff.run(item.name,item.role,item.active ? 1 : 0);
+    const insertStaff = db.prepare('INSERT INTO staff(name,role,active,sort_order) VALUES(?,?,?,?)');
+    for (const item of state.staff) insertStaff.run(item.name,item.role,item.active ? 1 : 0,item.sortOrder);
     const insertStaffAccount = db.prepare('INSERT INTO staff_accounts(staff_name,password_hash,updated_at) VALUES(?,?,?)');
     for (const account of existingStaffAccounts) if (state.staff.some(item => item.name === account.staff_name)) insertStaffAccount.run(account.staff_name,account.password_hash,account.updated_at);
     const insertWarranty = db.prepare('INSERT INTO warranty_cards(number,customer,machine) VALUES(?,?,?)');
@@ -457,6 +466,25 @@ function validateWarranty(item) {
 function validateSalesOwner(item, currentOwner = '') {
   if (!item.owner || item.owner !== currentOwner && !db.prepare('SELECT 1 FROM staff WHERE name=? AND active=1').get(item.owner)) throw new Error('請選擇啟用中的人員作為提案者。');
 }
+function assertSalesOwnsCase(current, role, name) {
+  if (!current || role !== 'sales' || current.owner === String(name || '').trim()) return;
+  const denied = new Error('只能修改自己負責的案件。'); denied.status = 403; throw denied;
+}
+function assertSalesStateCaseScope(input, role, name) {
+  if (role !== 'sales') return;
+  const currentCases = readState().cases;
+  const incomingCases = Array.isArray(input?.cases) ? input.cases : [];
+  const incomingById = new Map(incomingCases.map(item => [String(item.id), item]));
+  if (incomingCases.length !== currentCases.length) {
+    const denied = new Error('業務只能透過案件操作修改自己的案件。'); denied.status = 403; throw denied;
+  }
+  for (const current of currentCases) {
+    const incoming = incomingById.get(current.id);
+    if (!incoming || incoming.owner !== current.owner || json(incoming) !== json(current)) {
+      const denied = new Error('業務只能透過案件操作修改自己的案件。'); denied.status = 403; throw denied;
+    }
+  }
+}
 function syncCaseMasters(item) {
   const customer = db.prepare('SELECT name FROM customers WHERE name = ? COLLATE NOCASE').get(item.customer);
   if (customer) item.customer = customer.name;
@@ -465,11 +493,20 @@ function syncCaseMasters(item) {
   if (machine) item.machine = machine.name;
   else db.prepare('INSERT INTO machines(name,note) VALUES(?,\'\')').run(item.machine);
 }
+function normalizeCaseCategories(input) {
+  if (!Array.isArray(input)) throw new Error('問題類別資料格式不正確。');
+  return [...new Set(input.map(String).map(name => name.trim()).filter(Boolean))];
+}
+function validateCaseCategories(categories, current = []) {
+  const previousCategories = new Set(current);
+  for (const name of categories) if (!previousCategories.has(name) && !db.prepare('SELECT 1 FROM categories WHERE name=?').get(name)) throw new Error(`問題類別「${name}」尚未由管理者建立。`);
+  return categories;
+}
 function saveBusinessFields(item) {
   validateWarranty(item);
   validateSalesOwner(item,caseRecord(item.id)?.owner);
-  const previousCategories = new Set(db.prepare('SELECT category_name FROM case_categories WHERE case_id=?').all(item.id).map(row=>row.category_name));
-  for (const name of item.categories) if (!previousCategories.has(name) && !db.prepare('SELECT 1 FROM categories WHERE name=?').get(name)) throw new Error(`問題類別「${name}」尚未由管理者建立。`);
+  const previousCategories = db.prepare('SELECT category_name FROM case_categories WHERE case_id=?').all(item.id).map(row=>row.category_name);
+  validateCaseCategories(item.categories, previousCategories);
   db.prepare('UPDATE cases SET customer=?,machine=?,contact=?,phone=?,email=?,address=?,warranty=?,order_number=?,manufactured_date=?,improvement_unit=?,report_date=?,owner=?,description=?,is_test=?,updated=? WHERE id=?')
     .run(item.customer,item.machine,item.contact,item.phone,item.email,item.address,item.warranty,item.orderNumber,item.manufacturedDate,item.improvementUnit,item.reportDate,item.owner,item.description,item.isTest ? 1 : 0,nowIso(),item.id);
   db.prepare('DELETE FROM case_categories WHERE case_id=?').run(item.id);
@@ -506,14 +543,15 @@ function createBusinessCase(input) {
     syncCaseMasters(item);
     db.prepare('INSERT INTO cases(id,customer,machine,description,updated,status) VALUES(?,?,?,?,?,\'new\')').run(item.id,item.customer,item.machine,item.description,nowIso());
     saveBusinessFields(item);
-    saveServiceFields(item.id,item,'new','sales','sales');
+    saveServiceFields(item.id,{ ...item,currentHandler:'service',pendingAction:'service' },'new','service','service');
   });
   return caseJson(item.id);
 }
-function updateBusinessCase(id, input, role = 'admin') {
+function updateBusinessCase(id, input, role = 'admin', name = '') {
   const current = caseRecord(id);
   if (!current) throw new Error('找不到案件。');
-  const safeInput = protectCustomerData(input, current, role);
+  assertSalesOwnsCase(current, role, name);
+  const safeInput = role === 'sales' ? { ...protectCustomerData(input, current, role), owner: current.owner } : protectCustomerData(input, current, role);
   const item = caseDraft({ ...safeInput, id, status: current.status });
   transaction(() => { syncCaseMasters(item); saveBusinessFields(item); saveServiceFields(id,item,current.status,current.current_handler,current.pending_action); });
   return caseJson(id);
@@ -524,11 +562,42 @@ function updateServiceCase(id, input) {
   transaction(() => saveServiceFields(id,input,current.status,current.current_handler,current.pending_action));
   return caseJson(id);
 }
-function updateSharedCase(id, input, role = 'admin') {
+function saveCaseParts(id, input, role = 'admin', name = '') {
   const current = caseRecord(id);
   if (!current) throw new Error('找不到案件。');
+  assertSalesOwnsCase(current, role, name);
+  const parts = Array.isArray(input) ? input.map(part => ({ sku: String(part.sku || '').trim(), name: String(part.name || '').trim(), method: String(part.method || ''), quantity: Math.max(1, Number(part.quantity) || 1), state: String(part.state || '待處理') })).filter(part => part.sku || part.name) : [];
+  if (parts.some(part => !part.sku || !part.name)) throw new Error('每筆零件都需要料號與名稱。');
+  transaction(() => {
+    db.prepare('DELETE FROM case_parts WHERE case_id=?').run(id);
+    const insert = db.prepare('INSERT INTO case_parts(case_id,sku,name,method,quantity,state) VALUES(?,?,?,?,?,?)');
+    for (const part of parts) insert.run(id,part.sku,part.name,part.method,part.quantity,part.state);
+    db.prepare('UPDATE cases SET updated=? WHERE id=?').run(nowIso(),id);
+  });
+  return caseJson(id);
+}
+function saveCaseCategories(id, input, role = 'admin', name = '') {
+  const current = caseRecord(id);
+  if (!current) throw new Error('找不到案件。');
+  assertSalesOwnsCase(current, role, name);
+  if (normalizeCaseStatus(current.status) !== 'closed') { const denied = new Error('結案後才能填寫問題類別。'); denied.status = 409; throw denied; }
+  const categories = normalizeCaseCategories(Array.isArray(input) ? input : input?.categories);
+  const previousCategories = db.prepare('SELECT category_name FROM case_categories WHERE case_id=?').all(id).map(row=>row.category_name);
+  validateCaseCategories(categories, previousCategories);
+  transaction(() => {
+    db.prepare('DELETE FROM case_categories WHERE case_id=?').run(id);
+    const insert = db.prepare('INSERT INTO case_categories(case_id,category_name) VALUES(?,?)');
+    for (const name of categories) insert.run(id,name);
+    db.prepare('UPDATE cases SET updated=? WHERE id=?').run(nowIso(),id);
+  });
+  return caseJson(id);
+}
+function updateSharedCase(id, input, role = 'admin', name = '') {
+  const current = caseRecord(id);
+  if (!current) throw new Error('找不到案件。');
+  assertSalesOwnsCase(current, role, name);
   if (input.expectedUpdated && input.expectedUpdated !== current.updated) { const conflict = new Error('案件已由其他人更新，請重新載入後再修改。'); conflict.status = 409; throw conflict; }
-  const safeInput = protectCustomerData(input, current, role);
+  const safeInput = role === 'sales' ? { ...protectCustomerData(input, current, role), owner: current.owner } : protectCustomerData(input, current, role);
   const item = caseDraft({ ...safeInput, id, status: current.status, currentHandler: safeInput.currentHandler || current.current_handler });
   transaction(() => {
     syncCaseMasters(item);
@@ -539,20 +608,23 @@ function updateSharedCase(id, input, role = 'admin') {
 }
 const transitions = {
   submit: { from: ['new','processing'], to: 'processing', handler: 'service', pendingAction: 'service' },
-  return_to_business: { from: ['processing'], to: 'processing', handler: 'sales', pendingAction: 'sales' },
+  return_to_business: { from: ['new','processing'], to: 'processing', handler: 'sales', pendingAction: 'sales' },
   send_for_confirmation: { from: ['processing'], to: 'processing', handler: 'sales', pendingAction: 'sales' },
   close: { from: ['new','processing'], to: 'closed', handler: 'sales', pendingAction: 'none' },
   return_to_service: { from: ['processing'], to: 'processing', handler: 'service', pendingAction: 'service' },
   void: { from: ['new','processing'], to: 'void', handler: 'sales', pendingAction: 'none' }
 };
-function transitionCase(id, action, role, reason = '') {
+function transitionCase(id, action, role, reason = '', handling = '', name = '') {
   const current = caseRecord(id);
   if (!current) throw new Error('找不到案件。');
+  assertSalesOwnsCase(current, role, name);
   if (action === 'close' && !['sales','admin'].includes(role)) { const denied = new Error('只有業務或管理者可以結案。'); denied.status = 403; throw denied; }
+  const closingSummary = String(handling || '').trim();
+  if (action === 'close' && !closingSummary) throw new Error('結案前請填寫處理情況。');
   const change = transitions[action];
   if (!change || !change.from.includes(normalizeCaseStatus(current.status))) throw new Error('目前案件狀態不允許這項操作。');
   const returnReason = action === 'return_to_service' ? String(reason || '') : action === 'submit' ? '' : current.return_reason;
-  db.prepare('UPDATE cases SET status=?,current_handler=?,pending_action=?,return_reason=?,updated=? WHERE id=?').run(change.to,change.handler || current.current_handler,change.pendingAction || normalizePendingAction(current.pending_action,change.to,change.handler || current.current_handler),returnReason,nowIso(),id);
+  db.prepare('UPDATE cases SET status=?,current_handler=?,pending_action=?,handling=?,return_reason=?,updated=? WHERE id=?').run(change.to,change.handler || current.current_handler,change.pendingAction || normalizePendingAction(current.pending_action,change.to,change.handler || current.current_handler),action === 'close' ? closingSummary : current.handling,returnReason,nowIso(),id);
   return caseJson(id);
 }
 function validatePerson(name, existingName = '') {
@@ -620,7 +692,7 @@ function route(req, res) {
   if (req.method === 'GET' && pathname === '/api/health') return send(res, 200, { ok: true, service: 'service-desk', time: nowIso() });
   if (req.method === 'GET' && pathname === '/api/session') { const role = roleFrom(req); return send(res, 200, { authenticated: role !== 'guest', role, name:nameFrom(req) }); }
   if (req.method === 'GET' && pathname === '/api/login-names') {
-    const people = db.prepare('SELECT staff.name,staff.role FROM staff JOIN staff_accounts ON staff_accounts.staff_name=staff.name WHERE staff.active=1 ORDER BY staff.role,name').all();
+    const people = db.prepare('SELECT staff.name,staff.role FROM staff JOIN staff_accounts ON staff_accounts.staff_name=staff.name WHERE staff.active=1 ORDER BY staff.sort_order,name').all();
     return send(res, 200, { data:[{name:'管理者',role:'admin',bootstrap:true}, ...people] });
   }
   if (req.method === 'POST' && pathname === '/api/login') return readBody(req).then(body => {
@@ -673,7 +745,9 @@ function route(req, res) {
   if (req.method === 'DELETE' && pathname === '/api/test-data') { if (!requireAdmin(req, res)) return; return send(res, 200, { data: { deleted: deleteTestCases() } }); }
   if (req.method === 'PUT' && pathname === '/api/state') { if (!requireAdmin(req, res)) return; return readBody(req).then(body => {
     if (body.revision && body.revision !== stateRevision()) return error(res,409,'資料已由其他人更新，請重新載入後再修改。');
-    const data = replaceState(body.data || body);
+    const input = body.data || body;
+    assertSalesStateCaseScope(input,roleFrom(req),nameFrom(req));
+    const data = replaceState(input);
     return send(res,200,{ data, revision: stateRevision() });
   }).catch(e => error(res, 400, e.message)); }
   if (req.method === 'GET' && pathname === '/api/cases') return send(res, 200, { data: readState().cases });
@@ -681,41 +755,45 @@ function route(req, res) {
     if (!requireRole(req,res,'sales','service','admin')) return;
     return readBody(req).then(body => {
       const input = { ...(body.data || body) };
-      if (nameFrom(req) && !['管理者','業務','售服'].includes(nameFrom(req))) input.owner = nameFrom(req);
+      if (roleFrom(req) === 'sales' && nameFrom(req) && !['管理者','業務','售服'].includes(nameFrom(req))) input.owner = nameFrom(req);
       return send(res,201,{ data: createBusinessCase(input) });
     }).catch(e => error(res,400,e.message));
   }
-  const caseActionMatch = pathname.match(/^\/api\/cases\/([^/]+)\/(edit|business|service|transition|responsibility|inquiries|messages)(?:\/(\d+))?$/);
+  const caseActionMatch = pathname.match(/^\/api\/cases\/([^/]+)\/(edit|business|service|parts|categories|transition|responsibility|inquiries|messages)(?:\/(\d+))?$/);
   if (caseActionMatch) {
     const [,encodedId,action,inquiryId] = caseActionMatch;
     const id = decodeURIComponent(encodedId);
     const role = roleFrom(req);
-    if (action === 'edit' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => send(res,200,{ data: updateSharedCase(id,body.data || body,roleFrom(req)) })).catch(e => error(res,e.status || 400,e.message)); }
-    if (action === 'business' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => send(res,200,{ data: updateBusinessCase(id,body.data || body,roleFrom(req)) })).catch(e => error(res,e.status || 400,e.message)); }
-    if (action === 'service' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => send(res,200,{ data: updateServiceCase(id,body.data || body) })).catch(e => error(res,400,e.message)); }
-    if (action === 'transition' && req.method === 'POST') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => { try { return send(res,200,{ data: transitionCase(id,body.action,role,body.reason) }); } catch (e) { return error(res,e.status || 400,e.message); } }).catch(e => error(res,e.status || 400,e.message)); }
+    if (action === 'edit' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => send(res,200,{ data: updateSharedCase(id,body.data || body,roleFrom(req),nameFrom(req)) })).catch(e => error(res,e.status || 400,e.message)); }
+    if (action === 'business' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => send(res,200,{ data: updateBusinessCase(id,body.data || body,roleFrom(req),nameFrom(req)) })).catch(e => error(res,e.status || 400,e.message)); }
+    if (action === 'service' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => { const current = caseRecord(id); if (!current) return error(res,404,'找不到案件。'); assertSalesOwnsCase(current,role,nameFrom(req)); return send(res,200,{ data: updateServiceCase(id,body.data || body) }); }).catch(e => error(res,e.status || 400,e.message)); }
+    if (action === 'parts' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => send(res,200,{ data: saveCaseParts(id,body.data || body.parts || body,role,nameFrom(req)) })).catch(e => error(res,e.status || 400,e.message)); }
+    if (action === 'categories' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => send(res,200,{ data: saveCaseCategories(id,body.data || body.categories || body,role,nameFrom(req)) })).catch(e => error(res,e.status || 400,e.message)); }
+    if (action === 'transition' && req.method === 'POST') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => { try { return send(res,200,{ data: transitionCase(id,body.action,role,body.reason,body.handling,nameFrom(req)) }); } catch (e) { return error(res,e.status || 400,e.message); } }).catch(e => error(res,e.status || 400,e.message)); }
     if (action === 'responsibility' && req.method === 'PUT') {
       if (!requireRole(req,res,'sales','service','admin')) return;
       return readBody(req).then(body => {
         const current = caseRecord(id); if (!current) return error(res,404,'找不到案件。');
+        assertSalesOwnsCase(current,role,nameFrom(req));
         if (current.status !== 'closed') return error(res,409,'結案後才能填寫責任歸屬。');
         const value = validateResponsibility(body.data || body,jsonArray(current.responsibility));
         db.prepare('UPDATE cases SET responsibility=?,updated=? WHERE id=?').run(json(value),nowIso(),id);
         return send(res,200,{ data: caseJson(id) });
-      }).catch(e => error(res,400,e.message));
+      }).catch(e => error(res,e.status || 400,e.message));
     }
     if (action === 'inquiries') {
       if (req.method === 'GET' && !inquiryId) return caseRecord(id) ? send(res,200,{ data: caseJson(id).inquiries }) : error(res,404,'找不到案件。');
       if (!requireRole(req,res,'sales','service','admin')) return;
-      if (req.method === 'POST' && !inquiryId) return readBody(req).then(body => send(res,201,{ data: saveInquiry(id,body.data || body,role) })).catch(e => error(res,400,e.message));
+      if (req.method === 'POST' && !inquiryId) return readBody(req).then(body => { assertSalesOwnsCase(caseRecord(id),role,nameFrom(req)); return send(res,201,{ data: saveInquiry(id,body.data || body,role) }); }).catch(e => error(res,e.status || 400,e.message));
       if (req.method === 'PUT' && inquiryId) {
         const existing = db.prepare('SELECT created_by_role FROM case_inquiries WHERE id=? AND case_id=?').get(Number(inquiryId),id);
         if (!existing) return error(res,404,'找不到問答紀錄。');
-        return readBody(req).then(body => send(res,200,{ data: saveInquiry(id,body.data || body,role,Number(inquiryId)) })).catch(e => error(res,400,e.message));
+        return readBody(req).then(body => { assertSalesOwnsCase(caseRecord(id),role,nameFrom(req)); return send(res,200,{ data: saveInquiry(id,body.data || body,role,Number(inquiryId)) }); }).catch(e => error(res,e.status || 400,e.message));
       }
       if (req.method === 'DELETE' && inquiryId) {
         const existing = db.prepare('SELECT created_by_role FROM case_inquiries WHERE id=? AND case_id=?').get(Number(inquiryId),id);
         if (!existing) return error(res,404,'找不到問答紀錄。');
+        assertSalesOwnsCase(caseRecord(id),role,nameFrom(req));
         db.prepare('DELETE FROM case_inquiries WHERE id=?').run(Number(inquiryId));
         return send(res,200,{ data: { deleted: true } });
       }
@@ -730,12 +808,12 @@ function route(req, res) {
   }
   const caseMatch = pathname.match(/^\/api\/cases\/([^/]+)$/);
   if (caseMatch && req.method === 'GET') { const item = readState().cases.find(entry => entry.id === decodeURIComponent(caseMatch[1])); return item ? send(res, 200, { data: item }) : error(res, 404, '找不到案件。'); }
-  if (caseMatch && req.method === 'DELETE') { if (!requireAdmin(req, res)) return; return deleteCase(decodeURIComponent(caseMatch[1])) ? send(res, 200, { data: { deleted: true } }) : error(res, 404, '找不到案件。'); }
+  if (caseMatch && req.method === 'DELETE') { if (!requireSystemAdmin(req, res)) return; return deleteCase(decodeURIComponent(caseMatch[1])) ? send(res, 200, { data: { deleted: true } }) : error(res, 404, '找不到案件。'); }
   const attachmentCollectionMatch = pathname.match(/^\/api\/cases\/([^/]+)\/attachments$/);
   if (attachmentCollectionMatch && req.method === 'GET') { const caseId = decodeURIComponent(attachmentCollectionMatch[1]); if (!getCaseById(caseId)) return error(res, 404, '找不到案件。'); return send(res, 200, { data: listAttachments(caseId) }); }
   if (attachmentCollectionMatch && req.method === 'POST') {
     if (!requireRole(req,res,'admin','sales','service')) return;
-    const caseId = decodeURIComponent(attachmentCollectionMatch[1]); const item = getCaseById(caseId); if (!item) return error(res, 404, '找不到案件。');
+    const caseId = decodeURIComponent(attachmentCollectionMatch[1]); const caseRecordItem = caseRecord(caseId); const item = getCaseById(caseId); if (!item) return error(res, 404, '找不到案件。'); assertSalesOwnsCase(caseRecordItem,roleFrom(req),nameFrom(req));
     const encodedName = String(req.headers['x-file-name'] || '附件'); let decodedName = encodedName; try { decodedName = decodeURIComponent(encodedName); } catch { /* keep the raw header when it is not URI encoded */ } const originalName = sanitizeFileName(decodedName); const mimeType = String(req.headers['x-file-type'] || req.headers['content-type'] || '');
     if (!allowedAttachment(originalName, mimeType)) return error(res, 400, '只允許上傳圖片或影片檔案。');
     return readRawBody(req, MAX_ATTACHMENT_BYTES).then(buffer => {
@@ -751,11 +829,11 @@ function route(req, res) {
     const filePath = attachmentPath(row); if (!fs.existsSync(filePath)) return error(res, 404, '附件檔案不存在。'); const stat = fs.statSync(filePath); res.writeHead(200, { 'Content-Type': row.mime_type, 'Content-Length': stat.size, 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(row.original_name)}`, 'Cache-Control': 'no-store' }); return fs.createReadStream(filePath).pipe(res);
   }
   if (attachmentDownloadMatch && req.method === 'DELETE') {
-    if (!requireRole(req,res,'admin','sales','service')) return; const caseId = decodeURIComponent(attachmentDownloadMatch[1]); const row = db.prepare('SELECT * FROM case_attachments WHERE id = ? AND case_id = ?').get(Number(attachmentDownloadMatch[2]), caseId); if (!row) return error(res, 404, '找不到附件。'); const filePath = attachmentPath(row); fs.rmSync(filePath, { force: true }); db.prepare('DELETE FROM case_attachments WHERE id = ?').run(row.id); return send(res, 200, { data: { deleted: true } });
+    if (!requireRole(req,res,'admin','sales','service')) return; const caseId = decodeURIComponent(attachmentDownloadMatch[1]); const row = db.prepare('SELECT * FROM case_attachments WHERE id = ? AND case_id = ?').get(Number(attachmentDownloadMatch[2]), caseId); if (!row) return error(res, 404, '找不到附件。'); assertSalesOwnsCase(caseRecord(caseId),roleFrom(req),nameFrom(req)); const filePath = attachmentPath(row); fs.rmSync(filePath, { force: true }); db.prepare('DELETE FROM case_attachments WHERE id = ?').run(row.id); return send(res, 200, { data: { deleted: true } });
   }
   const openFolderMatch = pathname.match(/^\/api\/cases\/([^/]+)\/attachments\/open-folder$/);
   if (openFolderMatch && req.method === 'POST') {
-    if (!requireRole(req,res,'admin','sales','service')) return; const caseId = decodeURIComponent(openFolderMatch[1]); const item = getCaseById(caseId); if (!item) return error(res, 404, '找不到案件。'); if (process.platform !== 'win32') return error(res, 501, '只有 Windows 伺服器可以使用開啟資料夾功能。'); const folder = attachmentFolderForCase(item); fs.mkdirSync(folder, { recursive: true }); try { const child = spawn('explorer.exe', [folder], { detached: true, stdio: 'ignore' }); child.unref(); return send(res, 200, { data: { opened: true } }); } catch (error) { return error(res, 500, `無法開啟伺服器資料夾：${error.message}`); }
+    if (!requireRole(req,res,'admin','sales','service')) return; const caseId = decodeURIComponent(openFolderMatch[1]); const caseRecordItem = caseRecord(caseId); const item = getCaseById(caseId); if (!item) return error(res, 404, '找不到案件。'); assertSalesOwnsCase(caseRecordItem,roleFrom(req),nameFrom(req)); if (process.platform !== 'win32') return error(res, 501, '只有 Windows 伺服器可以使用開啟資料夾功能。'); const folder = attachmentFolderForCase(item); fs.mkdirSync(folder, { recursive: true }); try { const child = spawn('explorer.exe', [folder], { detached: true, stdio: 'ignore' }); child.unref(); return send(res, 200, { data: { opened: true } }); } catch (error) { return error(res, 500, `無法開啟伺服器資料夾：${error.message}`); }
   }
   const resourceMatch = pathname.match(/^\/api\/(cases|categories|groups|parts|customers|machines|staff)(?:\/([^/]+))?$/);
   if (resourceMatch && req.method === 'GET') {
