@@ -1371,12 +1371,10 @@
     }
     function renderInquiryPanel(item) {
       if (!(item.inquiries||[]).length) return '';
-      const canAdd = currentRole !== 'guest';
       const list = (item.inquiries||[]).map(inquiry => {
-        const canChange = canAdd;
-        return `<div class="qa-item"><small>${escapeHtml(formatUpdated(inquiry.askedAt))} · ${inquiry.createdByRole==='sales'?'業務':inquiry.createdByRole==='service'?'售服':'管理者'}新增</small><p><strong>${escapeHtml(inquiry.asker||'—')}：</strong>${escapeHtml(inquiry.question||'—')}</p><p><strong>${escapeHtml(inquiry.respondent||'待回覆')}：</strong>${escapeHtml(inquiry.answer||'尚未回覆')}</p>${canChange?`<button class="outline-btn" type="button" data-edit-inquiry="${inquiry.id}">編輯</button> <button class="outline-btn danger-btn" type="button" data-delete-inquiry="${inquiry.id}">刪除</button>`:''}</div>`;
+        return `<div class="qa-item"><small>${escapeHtml(formatUpdated(inquiry.askedAt))} · ${inquiry.createdByRole==='sales'?'業務':inquiry.createdByRole==='service'?'售服':'管理者'}新增</small><p><strong>${escapeHtml(inquiry.asker||'—')}：</strong>${escapeHtml(inquiry.question||'—')}</p><p><strong>${escapeHtml(inquiry.respondent||'待回覆')}：</strong>${escapeHtml(inquiry.answer||'尚未回覆')}</p></div>`;
       }).join('') || '<p>尚未記錄問題或內部事項。</p>';
-      return `<div class="detail-block legacy-inquiry-block"><small>既有問答紀錄</small>${list}${canAdd?'<button class="outline-btn" type="button" id="openInquiryForm">＋ 新增舊式問答紀錄</button>':''}</div>`;
+      return `<div class="detail-block legacy-inquiry-block"><small>既有問答紀錄</small>${list}<div class="field-hint">歷史問答僅供查看；新的溝通請使用上方案件留言。</div></div>`;
     }
     function responsibilityReasonOptions(department, selected = '') {
       const reasons = responsibilityReasons.filter(reason=>reason.department===department && (reason.active || reason.name===selected));
