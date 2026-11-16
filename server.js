@@ -13,6 +13,7 @@ const HOST = process.env.SERVICE_DESK_HOST || '127.0.0.1';
 const DATA_DIR = path.resolve(process.env.SERVICE_DESK_DATA_DIR || path.join(ROOT, 'data'));
 const BACKUP_DIR = path.resolve(process.env.SERVICE_DESK_BACKUP_DIR || path.join(ROOT, 'backups'));
 const ATTACHMENTS_DIR = path.resolve(process.env.SERVICE_DESK_ATTACHMENTS_DIR || path.join(ROOT, 'attachments'));
+const CLIENT_ATTACHMENT_ROOT = String(process.env.SERVICE_DESK_CLIENT_ATTACHMENT_ROOT || '\\\\DESKTOP-SERVER\\售服附件').trim().replace(/[\\/]+$/, '');
 const DB_PATH = path.join(DATA_DIR, 'service-desk.sqlite');
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const MAX_JSON_BODY_BYTES = 12 * 1024 * 1024;
@@ -438,6 +439,14 @@ function sanitizeFileName(value) { return String(value || '附件').replace(/[<>
 function caseFolderName(item) { const date = String(item.serviceDate || item.reportDate || nowIso().slice(0, 10)).replace(/[^0-9-]/g, ''); return sanitizeFileName(`${item.customer}_${date}_${item.id}`); }
 function getCaseById(id) { return db.prepare('SELECT id,customer,report_date AS reportDate,service_date AS serviceDate FROM cases WHERE id = ?').get(id) || null; }
 function attachmentFolderForCase(item) { const existing = db.prepare('SELECT relative_path FROM case_attachments WHERE case_id = ? ORDER BY id LIMIT 1').get(item.id); if (existing?.relative_path) return path.join(ATTACHMENTS_DIR, path.dirname(existing.relative_path)); return path.join(ATTACHMENTS_DIR, caseFolderName(item)); }
+function clientAttachmentFolderInfo(item) {
+  if (!/^\\\\[^\\/:*?"<>|]+\\[^\\/:*?"<>|]+(?:\\[^\\/:*?"<>|]+)*$/.test(CLIENT_ATTACHMENT_ROOT)) throw new Error('SERVICE_DESK_CLIENT_ATTACHMENT_ROOT 必須是有效的 UNC 共用根目錄。');
+  const localFolder = attachmentFolderForCase(item);
+  const relativeFolder = path.relative(ATTACHMENTS_DIR, localFolder);
+  const parts = relativeFolder.split(path.sep).filter(Boolean);
+  if (!relativeFolder || path.isAbsolute(relativeFolder) || parts.length !== 1 || parts[0] === '.' || parts[0] === '..' || /[\\/:*?"<>|]/.test(parts[0])) throw new Error('案件附件資料夾名稱無效。');
+  return { folderName: parts[0], clientPath: path.win32.join(CLIENT_ATTACHMENT_ROOT, parts[0]) };
+}
 function attachmentRecord(row) { return { id: row.id, originalName: row.original_name, mimeType: row.mime_type, size: row.size, uploadedAt: row.uploaded_at, uploadedBy: row.uploaded_by, messageId: row.message_id || null }; }
 function listAttachments(caseId) { return db.prepare('SELECT id,original_name,mime_type,size,uploaded_at,uploaded_by,message_id FROM case_attachments WHERE case_id = ? ORDER BY uploaded_at,id').all(caseId).map(attachmentRecord); }
 function listMessageAttachments(messageId) { return db.prepare('SELECT id,original_name,mime_type,size,uploaded_at,uploaded_by,message_id FROM case_attachments WHERE message_id = ? ORDER BY uploaded_at,id').all(messageId).map(attachmentRecord); }
@@ -818,11 +827,12 @@ function route(req, res) {
   if (attachmentCollectionMatch && req.method === 'GET') { const caseId = decodeURIComponent(attachmentCollectionMatch[1]); if (!getCaseById(caseId)) return error(res, 404, '找不到案件。'); return send(res, 200, { data: listAttachments(caseId) }); }
   if (attachmentCollectionMatch && req.method === 'POST') {
     if (!requireRole(req,res,'admin','sales','service')) return;
-    const caseId = decodeURIComponent(attachmentCollectionMatch[1]); const caseRecordItem = caseRecord(caseId); const item = getCaseById(caseId); if (!item) return error(res, 404, '找不到案件。'); assertSalesOwnsCase(caseRecordItem,roleFrom(req),nameFrom(req));
+    const caseId = decodeURIComponent(attachmentCollectionMatch[1]); const caseRecordItem = caseRecord(caseId); const item = getCaseById(caseId); if (!item) return error(res, 404, '找不到案件。');
     const encodedName = String(req.headers['x-file-name'] || '附件'); let decodedName = encodedName; try { decodedName = decodeURIComponent(encodedName); } catch { /* keep the raw header when it is not URI encoded */ } const originalName = sanitizeFileName(decodedName); const mimeType = String(req.headers['x-file-type'] || req.headers['content-type'] || '');
     if (!allowedAttachment(originalName, mimeType)) return error(res, 400, '只允許上傳圖片或影片檔案。');
     const rawMessageId = parsed.searchParams.get('messageId'); const messageId = rawMessageId === null ? null : Number(rawMessageId);
     if (rawMessageId !== null && (!Number.isInteger(messageId) || messageId < 1)) return error(res, 400, '留言編號無效。');
+    if (messageId === null) assertSalesOwnsCase(caseRecordItem,roleFrom(req),nameFrom(req));
     if (messageId !== null) {
       const message = db.prepare('SELECT author_name,author_role FROM case_messages WHERE id=? AND case_id=?').get(messageId,caseId);
       if (!message) return error(res, 404, '找不到要附圖的留言。');
@@ -842,16 +852,26 @@ function route(req, res) {
     const filePath = attachmentPath(row); if (!fs.existsSync(filePath)) return error(res, 404, '附件檔案不存在。'); const stat = fs.statSync(filePath); const inline = parsed.searchParams.get('inline') === '1' && /^(image|video)\//.test(String(row.mime_type || '')); res.writeHead(200, { 'Content-Type': row.mime_type, 'Content-Length': stat.size, 'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(row.original_name)}`, 'Cache-Control': 'no-store' }); return fs.createReadStream(filePath).pipe(res);
   }
   if (attachmentDownloadMatch && req.method === 'DELETE') {
-    if (!requireRole(req,res,'admin','sales','service')) return; const caseId = decodeURIComponent(attachmentDownloadMatch[1]); const row = db.prepare('SELECT * FROM case_attachments WHERE id = ? AND case_id = ?').get(Number(attachmentDownloadMatch[2]), caseId); if (!row) return error(res, 404, '找不到附件。'); assertSalesOwnsCase(caseRecord(caseId),roleFrom(req),nameFrom(req));
+    if (!requireRole(req,res,'admin','sales','service')) return; const caseId = decodeURIComponent(attachmentDownloadMatch[1]); const row = db.prepare('SELECT * FROM case_attachments WHERE id = ? AND case_id = ?').get(Number(attachmentDownloadMatch[2]), caseId); if (!row) return error(res, 404, '找不到附件。');
     if (row.message_id) {
       const message = db.prepare('SELECT author_name,author_role FROM case_messages WHERE id=? AND case_id=?').get(row.message_id,caseId);
       if (!message || message.author_role !== roleFrom(req) || message.author_name !== nameFrom(req)) return error(res, 403, '只能移除自己留言中的附件。');
-    }
+    } else assertSalesOwnsCase(caseRecord(caseId),roleFrom(req),nameFrom(req));
     const filePath = attachmentPath(row); fs.rmSync(filePath, { force: true }); db.prepare('DELETE FROM case_attachments WHERE id = ?').run(row.id); db.prepare('UPDATE cases SET updated=? WHERE id=?').run(nowIso(),caseId); return send(res, 200, { data: { deleted: true } });
+  }
+  const clientFolderMatch = pathname.match(/^\/api\/cases\/([^/]+)\/attachments\/client-folder$/);
+  if (clientFolderMatch && req.method === 'POST') {
+    if (!requireRole(req,res,'admin','sales','service')) return;
+    const caseId = decodeURIComponent(clientFolderMatch[1]); const item = getCaseById(caseId);
+    if (!item) return error(res, 404, '找不到案件。');
+    try {
+      fs.mkdirSync(attachmentFolderForCase(item), { recursive: true });
+      return send(res, 200, { data: clientAttachmentFolderInfo(item) });
+    } catch (error) { return error(res, error.status || 400, error.message); }
   }
   const openFolderMatch = pathname.match(/^\/api\/cases\/([^/]+)\/attachments\/open-folder$/);
   if (openFolderMatch && req.method === 'POST') {
-    if (!requireRole(req,res,'admin','sales','service')) return; const caseId = decodeURIComponent(openFolderMatch[1]); const caseRecordItem = caseRecord(caseId); const item = getCaseById(caseId); if (!item) return error(res, 404, '找不到案件。'); assertSalesOwnsCase(caseRecordItem,roleFrom(req),nameFrom(req)); if (process.platform !== 'win32') return error(res, 501, '只有 Windows 伺服器可以使用開啟資料夾功能。'); const folder = attachmentFolderForCase(item); fs.mkdirSync(folder, { recursive: true }); try { const child = spawn('explorer.exe', [folder], { detached: true, stdio: 'ignore' }); child.unref(); return send(res, 200, { data: { opened: true } }); } catch (error) { return error(res, 500, `無法開啟伺服器資料夾：${error.message}`); }
+    if (!requireRole(req,res,'admin','sales','service')) return; const caseId = decodeURIComponent(openFolderMatch[1]); const item = getCaseById(caseId); if (!item) return error(res, 404, '找不到案件。'); if (process.platform !== 'win32') return error(res, 501, '只有 Windows 伺服器可以使用開啟資料夾功能。'); const folder = attachmentFolderForCase(item); fs.mkdirSync(folder, { recursive: true }); try { const child = spawn('explorer.exe', [folder], { detached: true, stdio: 'ignore' }); child.unref(); return send(res, 200, { data: { opened: true } }); } catch (error) { return error(res, 500, `無法開啟伺服器資料夾：${error.message}`); }
   }
   const resourceMatch = pathname.match(/^\/api\/(cases|categories|groups|parts|customers|machines|staff)(?:\/([^/]+))?$/);
   if (resourceMatch && req.method === 'GET') {

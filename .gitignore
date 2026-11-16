@@ -6,3 +6,6 @@ logs/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+client-helper/OpenCaseFolderHelper/bin/
+client-helper/OpenCaseFolderHelper/obj/
+client-helper/OpenCaseFolderHelper/publish/

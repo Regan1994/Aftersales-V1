@@ -1415,12 +1415,16 @@
       if (!panel) return;
       const detailItem = cases.find(item=>item.id===activeDetailId);
       const canManageAttachments = canEditCase(detailItem);
+      const canOpenCaseFolder = ['admin','sales','service'].includes(currentRole);
       const list = attachments.length ? `<div class="attachment-list">${attachments.map(file=>{ const message = file.messageId && detailItem?.messages?.find(entry=>entry.id===file.messageId); const canDelete = file.messageId ? message?.authorName===currentUserName && message?.authorRole===currentRole : canManageAttachments; return `<div class="attachment-item"><div><strong>${escapeHtml(file.originalName)}</strong><small>${escapeHtml(file.mimeType||'檔案')} · ${formatBytes(file.size)} · ${escapeHtml(formatUpdated(file.uploadedAt))}${file.messageId?' · 留言附件':''}</small></div><div class="attachment-actions"><a class="outline-btn" href="/api/cases/${encodeURIComponent(activeDetailId)}/attachments/${file.id}" download>下載</a>${canDelete?`<button class="outline-btn danger-btn" type="button" data-delete-attachment="${file.id}">${file.messageId?'移除':'刪除'}</button>`:''}</div></div>`; }).join('')}</div>` : '<div class="inquiry-empty">目前尚未上傳附件。</div>';
-      panel.innerHTML = `<div class="detail-block"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><small>附件</small><strong>${attachments.length} 個檔案</strong></div><div class="attachment-actions">${canManageAttachments?'<input id="detailAttachmentInput" type="file" accept="image/*,video/*" multiple hidden><button class="outline-btn" type="button" id="uploadAttachments">＋ 上傳附件</button><button class="outline-btn" type="button" id="openCaseFolder">開啟資料夾</button>':'<span class="field-hint">可下載檔案</span>'}</div></div>${list}<div class="field-hint">包含一般附件與留言附件；檔案實際儲存在伺服器。單檔上限 200 MB，僅接受圖片與影片。</div></div>`;
+      const attachmentActions = `${canManageAttachments?'<input id="detailAttachmentInput" type="file" accept="image/*,video/*" multiple hidden><button class="outline-btn" type="button" id="uploadAttachments">＋ 上傳附件</button>':''}${canOpenCaseFolder?'<button class="outline-btn" type="button" id="openCaseFolder">售服端開啟資料夾</button>':''}${!canManageAttachments&&!canOpenCaseFolder?'<span class="field-hint">可下載檔案</span>':''}`;
+      panel.innerHTML = `<div class="detail-block"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><small>附件</small><strong>${attachments.length} 個檔案</strong></div><div class="attachment-actions">${attachmentActions}</div></div>${list}<div class="field-hint">包含一般附件與留言附件；檔案實際儲存在伺服器。單檔上限 200 MB，僅接受圖片與影片。</div></div>`;
       if (canManageAttachments) {
         const input = document.getElementById('detailAttachmentInput');
         document.getElementById('uploadAttachments').addEventListener('click',()=>input.click());
         input.addEventListener('change',event=>uploadAttachments(event.target.files));
+      }
+      if (canOpenCaseFolder) {
         document.getElementById('openCaseFolder').addEventListener('click',openCaseFolder);
       }
       panel.querySelectorAll('[data-delete-attachment]').forEach(button=>button.addEventListener('click',()=>deleteAttachment(button.dataset.deleteAttachment)));
@@ -1445,9 +1449,22 @@
       try { await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/attachments/${id}`, {method:'DELETE', body:'{}'}); await loadAttachments(); }
       catch (error) { alert(error.message||'附件刪除失敗。'); }
     }
+    async function copyText(text) {
+      try { await navigator.clipboard.writeText(text); return true; }
+      catch {
+        const input = document.createElement('textarea'); input.value = text; input.setAttribute('readonly',''); input.style.cssText = 'position:fixed;opacity:0;pointer-events:none'; document.body.appendChild(input); input.select();
+        try { return document.execCommand('copy'); } finally { input.remove(); }
+      }
+    }
     async function openCaseFolder() {
-      try { await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/attachments/open-folder`, {method:'POST', body:'{}'}); alert('已在伺服器電腦開啟案件附件資料夾。'); }
-      catch (error) { alert(error.message||'無法開啟伺服器資料夾。'); }
+      try {
+        const result = await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/attachments/client-folder`, {method:'POST', body:'{}'});
+        const { folderName, clientPath } = result.data || {};
+        if (!folderName || !clientPath) throw new Error('無法取得案件資料夾位置。');
+        const copied = await copyText(clientPath);
+        window.location.href = `servicedesk-open-folder://open?folder=${encodeURIComponent(folderName)}`;
+        alert(`已嘗試由售服端開啟案件資料夾。${copied?'\n\nUNC 路徑已複製：':'\n\n請手動複製此 UNC 路徑：'}\n${clientPath}\n\n若尚未安裝售服端 helper，請在檔案總管貼上此路徑。`);
+      } catch (error) { alert(error.message||'無法開啟售服端案件資料夾。'); }
     }
     function renderMessagePanel(item) {
       const canAdd = currentRole !== 'guest';
