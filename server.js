@@ -145,6 +145,7 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS case_attachments (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     case_id TEXT NOT NULL REFERENCES cases(id) ON DELETE CASCADE,
+    message_id INTEGER,
     original_name TEXT NOT NULL,
     stored_name TEXT NOT NULL,
     relative_path TEXT NOT NULL,
@@ -173,6 +174,8 @@ function addColumn(table, name, definition) {
 addColumn('cases', 'email', "TEXT NOT NULL DEFAULT ''");
 addColumn('cases', 'return_reason', "TEXT NOT NULL DEFAULT ''");
 addColumn('cases', 'responsibility', "TEXT NOT NULL DEFAULT '[]'");
+addColumn('case_attachments', 'message_id', 'INTEGER');
+db.exec('CREATE INDEX IF NOT EXISTS idx_case_attachments_message_id ON case_attachments(message_id)');
 const currentHandlerWasMissing = !db.prepare('PRAGMA table_info(cases)').all().some(column => column.name === 'current_handler');
 addColumn('cases', 'current_handler', "TEXT NOT NULL DEFAULT 'sales'");
 addColumn('cases', 'pending_action', "TEXT NOT NULL DEFAULT ''");
@@ -264,7 +267,7 @@ function readState() {
     categories: db.prepare('SELECT category_name FROM case_categories WHERE case_id = ? ORDER BY category_name').all(row.id).map(item => item.category_name),
     parts: db.prepare('SELECT sku,name,method,quantity,state FROM case_parts WHERE case_id = ? ORDER BY id').all(row.id),
     inquiries: db.prepare('SELECT id,asked_at AS askedAt,asker,respondent,question,answer,created_by_role AS createdByRole FROM case_inquiries WHERE case_id = ? ORDER BY asked_at,id').all(row.id),
-    messages: db.prepare('SELECT id,created_at AS createdAt,author_name AS authorName,author_role AS authorRole,content FROM case_messages WHERE case_id = ? ORDER BY created_at,id').all(row.id)
+    messages: db.prepare('SELECT id,created_at AS createdAt,author_name AS authorName,author_role AS authorRole,content FROM case_messages WHERE case_id = ? ORDER BY created_at,id').all(row.id).map(message => ({ ...message, attachments: listMessageAttachments(message.id) }))
   }));
   return {
     cases,
@@ -328,7 +331,7 @@ function normalizeState(input) {
 
 function replaceState(input) {
   const state = normalizeState(input);
-  const existingAttachments = db.prepare('SELECT id,case_id,original_name,stored_name,relative_path,mime_type,size,uploaded_at,uploaded_by FROM case_attachments').all();
+  const existingAttachments = db.prepare('SELECT id,case_id,message_id,original_name,stored_name,relative_path,mime_type,size,uploaded_at,uploaded_by FROM case_attachments').all();
   const existingStaffAccounts = db.prepare('SELECT staff_name,password_hash,updated_at FROM staff_accounts').all();
   const tx = db.prepare('BEGIN');
   tx.run();
@@ -347,8 +350,9 @@ function replaceState(input) {
       for (const message of item.messages) insertMessage.run(message.id,item.id,message.createdAt,message.authorName,message.authorRole,message.content);
     }
     const caseIds = new Set(state.cases.map(item => item.id));
-    const insertAttachment = db.prepare('INSERT INTO case_attachments(id,case_id,original_name,stored_name,relative_path,mime_type,size,uploaded_at,uploaded_by) VALUES(?,?,?,?,?,?,?,?,?)');
-    for (const attachment of existingAttachments) if (caseIds.has(attachment.case_id)) insertAttachment.run(attachment.id,attachment.case_id,attachment.original_name,attachment.stored_name,attachment.relative_path,attachment.mime_type,attachment.size,attachment.uploaded_at,attachment.uploaded_by);
+    const messageIds = new Set(state.cases.flatMap(item => item.messages.map(message => message.id)).filter(Boolean));
+    const insertAttachment = db.prepare('INSERT INTO case_attachments(id,case_id,message_id,original_name,stored_name,relative_path,mime_type,size,uploaded_at,uploaded_by) VALUES(?,?,?,?,?,?,?,?,?,?)');
+    for (const attachment of existingAttachments) if (caseIds.has(attachment.case_id)) insertAttachment.run(attachment.id,attachment.case_id,messageIds.has(attachment.message_id) ? attachment.message_id : null,attachment.original_name,attachment.stored_name,attachment.relative_path,attachment.mime_type,attachment.size,attachment.uploaded_at,attachment.uploaded_by);
     const insertGroup = db.prepare('INSERT INTO category_groups(name,protected) VALUES(?,?)');
     for (const item of state.groups) insertGroup.run(item.name,item.protected ? 1 : 0);
     const insertCategory = db.prepare('INSERT INTO categories(name,group_name,pending) VALUES(?,?,?)');
@@ -434,8 +438,9 @@ function sanitizeFileName(value) { return String(value || '附件').replace(/[<>
 function caseFolderName(item) { const date = String(item.serviceDate || item.reportDate || nowIso().slice(0, 10)).replace(/[^0-9-]/g, ''); return sanitizeFileName(`${item.customer}_${date}_${item.id}`); }
 function getCaseById(id) { return db.prepare('SELECT id,customer,report_date AS reportDate,service_date AS serviceDate FROM cases WHERE id = ?').get(id) || null; }
 function attachmentFolderForCase(item) { const existing = db.prepare('SELECT relative_path FROM case_attachments WHERE case_id = ? ORDER BY id LIMIT 1').get(item.id); if (existing?.relative_path) return path.join(ATTACHMENTS_DIR, path.dirname(existing.relative_path)); return path.join(ATTACHMENTS_DIR, caseFolderName(item)); }
-function attachmentRecord(row) { return { id: row.id, originalName: row.original_name, mimeType: row.mime_type, size: row.size, uploadedAt: row.uploaded_at, uploadedBy: row.uploaded_by }; }
-function listAttachments(caseId) { return db.prepare('SELECT id,original_name,mime_type,size,uploaded_at,uploaded_by FROM case_attachments WHERE case_id = ? ORDER BY uploaded_at,id').all(caseId).map(attachmentRecord); }
+function attachmentRecord(row) { return { id: row.id, originalName: row.original_name, mimeType: row.mime_type, size: row.size, uploadedAt: row.uploaded_at, uploadedBy: row.uploaded_by, messageId: row.message_id || null }; }
+function listAttachments(caseId) { return db.prepare('SELECT id,original_name,mime_type,size,uploaded_at,uploaded_by,message_id FROM case_attachments WHERE case_id = ? ORDER BY uploaded_at,id').all(caseId).map(attachmentRecord); }
+function listMessageAttachments(messageId) { return db.prepare('SELECT id,original_name,mime_type,size,uploaded_at,uploaded_by,message_id FROM case_attachments WHERE message_id = ? ORDER BY uploaded_at,id').all(messageId).map(attachmentRecord); }
 function allowedAttachment(name, mime) { const extension = path.extname(String(name || '')).toLocaleLowerCase(); const allowedExtensions = new Set(['.jpg','.jpeg','.png','.gif','.webp','.bmp','.heic','.mp4','.mov','.avi','.mkv','.webm','.m4v','.3gp']); return (String(mime || '').startsWith('image/') || String(mime || '').startsWith('video/')) && allowedExtensions.has(extension); }
 function attachmentPath(row) { const root = path.resolve(ATTACHMENTS_DIR); const file = path.resolve(root, row.relative_path); if (file !== root && !file.startsWith(`${root}${path.sep}`)) throw new Error('附件路徑無效。'); return file; }
 function deleteCaseAttachments(caseId, item = getCaseById(caseId)) { const rows = db.prepare('SELECT relative_path FROM case_attachments WHERE case_id = ?').all(caseId); const folders = new Set(rows.map(row => path.dirname(attachmentPath(row)))); if (item) folders.add(attachmentFolderForCase(item)); for (const row of rows) fs.rmSync(attachmentPath(row), { force: true }); for (const folder of folders) fs.rmSync(folder, { recursive: true, force: true }); }
@@ -816,20 +821,33 @@ function route(req, res) {
     const caseId = decodeURIComponent(attachmentCollectionMatch[1]); const caseRecordItem = caseRecord(caseId); const item = getCaseById(caseId); if (!item) return error(res, 404, '找不到案件。'); assertSalesOwnsCase(caseRecordItem,roleFrom(req),nameFrom(req));
     const encodedName = String(req.headers['x-file-name'] || '附件'); let decodedName = encodedName; try { decodedName = decodeURIComponent(encodedName); } catch { /* keep the raw header when it is not URI encoded */ } const originalName = sanitizeFileName(decodedName); const mimeType = String(req.headers['x-file-type'] || req.headers['content-type'] || '');
     if (!allowedAttachment(originalName, mimeType)) return error(res, 400, '只允許上傳圖片或影片檔案。');
+    const rawMessageId = parsed.searchParams.get('messageId'); const messageId = rawMessageId === null ? null : Number(rawMessageId);
+    if (rawMessageId !== null && (!Number.isInteger(messageId) || messageId < 1)) return error(res, 400, '留言編號無效。');
+    if (messageId !== null) {
+      const message = db.prepare('SELECT author_name,author_role FROM case_messages WHERE id=? AND case_id=?').get(messageId,caseId);
+      if (!message) return error(res, 404, '找不到要附圖的留言。');
+      if (message.author_role !== roleFrom(req) || message.author_name !== nameFrom(req)) return error(res, 403, '只能替自己送出的留言附圖。');
+      if (!String(mimeType || '').startsWith('image/') && !String(mimeType || '').startsWith('video/')) return error(res, 400, '留言附件只接受圖片或影片檔案。');
+    }
     return readRawBody(req, MAX_ATTACHMENT_BYTES).then(buffer => {
       const folder = attachmentFolderForCase(item); fs.mkdirSync(folder, { recursive: true });
       const storedName = `${Date.now()}-${crypto.randomBytes(5).toString('hex')}-${originalName}`; const filePath = path.join(folder, storedName); const relativePath = path.relative(ATTACHMENTS_DIR, filePath);
       fs.writeFileSync(filePath, buffer);
-      try { const result = db.prepare('INSERT INTO case_attachments(case_id,original_name,stored_name,relative_path,mime_type,size,uploaded_at,uploaded_by) VALUES(?,?,?,?,?,?,?,?)').run(caseId, originalName, storedName, relativePath, mimeType, buffer.length, nowIso(), roleFrom(req)); return send(res, 201, { data: { id: result.lastInsertRowid, originalName, mimeType, size: buffer.length, uploadedAt: nowIso(), uploadedBy: roleFrom(req) } }); } catch (error) { fs.rmSync(filePath, { force: true }); throw error; }
+      try { const uploadedAt = nowIso(); const result = db.prepare('INSERT INTO case_attachments(case_id,message_id,original_name,stored_name,relative_path,mime_type,size,uploaded_at,uploaded_by) VALUES(?,?,?,?,?,?,?,?,?)').run(caseId, messageId, originalName, storedName, relativePath, mimeType, buffer.length, uploadedAt, roleFrom(req)); return send(res, 201, { data: { id: result.lastInsertRowid, messageId, originalName, mimeType, size: buffer.length, uploadedAt, uploadedBy: roleFrom(req) } }); } catch (error) { fs.rmSync(filePath, { force: true }); throw error; }
     }).catch(e => error(res, 400, e.message));
   }
   const attachmentDownloadMatch = pathname.match(/^\/api\/cases\/([^/]+)\/attachments\/(\d+)$/);
   if (attachmentDownloadMatch && req.method === 'GET') {
     const caseId = decodeURIComponent(attachmentDownloadMatch[1]); const row = db.prepare('SELECT * FROM case_attachments WHERE id = ? AND case_id = ?').get(Number(attachmentDownloadMatch[2]), caseId); if (!row) return error(res, 404, '找不到附件。');
-    const filePath = attachmentPath(row); if (!fs.existsSync(filePath)) return error(res, 404, '附件檔案不存在。'); const stat = fs.statSync(filePath); res.writeHead(200, { 'Content-Type': row.mime_type, 'Content-Length': stat.size, 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(row.original_name)}`, 'Cache-Control': 'no-store' }); return fs.createReadStream(filePath).pipe(res);
+    const filePath = attachmentPath(row); if (!fs.existsSync(filePath)) return error(res, 404, '附件檔案不存在。'); const stat = fs.statSync(filePath); const inline = parsed.searchParams.get('inline') === '1' && /^(image|video)\//.test(String(row.mime_type || '')); res.writeHead(200, { 'Content-Type': row.mime_type, 'Content-Length': stat.size, 'Content-Disposition': `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(row.original_name)}`, 'Cache-Control': 'no-store' }); return fs.createReadStream(filePath).pipe(res);
   }
   if (attachmentDownloadMatch && req.method === 'DELETE') {
-    if (!requireRole(req,res,'admin','sales','service')) return; const caseId = decodeURIComponent(attachmentDownloadMatch[1]); const row = db.prepare('SELECT * FROM case_attachments WHERE id = ? AND case_id = ?').get(Number(attachmentDownloadMatch[2]), caseId); if (!row) return error(res, 404, '找不到附件。'); assertSalesOwnsCase(caseRecord(caseId),roleFrom(req),nameFrom(req)); const filePath = attachmentPath(row); fs.rmSync(filePath, { force: true }); db.prepare('DELETE FROM case_attachments WHERE id = ?').run(row.id); return send(res, 200, { data: { deleted: true } });
+    if (!requireRole(req,res,'admin','sales','service')) return; const caseId = decodeURIComponent(attachmentDownloadMatch[1]); const row = db.prepare('SELECT * FROM case_attachments WHERE id = ? AND case_id = ?').get(Number(attachmentDownloadMatch[2]), caseId); if (!row) return error(res, 404, '找不到附件。'); assertSalesOwnsCase(caseRecord(caseId),roleFrom(req),nameFrom(req));
+    if (row.message_id) {
+      const message = db.prepare('SELECT author_name,author_role FROM case_messages WHERE id=? AND case_id=?').get(row.message_id,caseId);
+      if (!message || message.author_role !== roleFrom(req) || message.author_name !== nameFrom(req)) return error(res, 403, '只能移除自己留言中的附件。');
+    }
+    const filePath = attachmentPath(row); fs.rmSync(filePath, { force: true }); db.prepare('DELETE FROM case_attachments WHERE id = ?').run(row.id); db.prepare('UPDATE cases SET updated=? WHERE id=?').run(nowIso(),caseId); return send(res, 200, { data: { deleted: true } });
   }
   const openFolderMatch = pathname.match(/^\/api\/cases\/([^/]+)\/attachments\/open-folder$/);
   if (openFolderMatch && req.method === 'POST') {

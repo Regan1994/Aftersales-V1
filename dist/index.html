@@ -129,6 +129,9 @@
     td { padding: 14px 20px; border-top: 1px solid #f0eeea; font-size: 13px; vertical-align: middle; }
     tbody tr { transition: .15s ease; }
     tbody tr:hover { background: #fffcf6; }
+    tbody tr.case-row-updated.sales td { background:#fff4df; }
+    tbody tr.case-row-updated.service td { background:#e9f8f5; }
+    tbody tr.case-row-updated:hover td { filter:brightness(.98); }
     .case-no { border:0; background:transparent; padding:0; color:var(--navy-2); font-weight:900; letter-spacing:.01em; text-align:left; }
     .case-no:hover { text-decoration:underline; }
     .client { font-weight: 800; }
@@ -210,12 +213,13 @@
     .remove-part { width:34px; height:34px; border:0; border-radius:8px; background:#f7e8e5; color:#a54c3f; font-size:17px; }
     .add-part { margin-top:9px; }
     .case-parts-editor { display:grid; gap:6px; margin-top:6px; }
-    .case-part-row { grid-template-columns:1.15fr 1fr .9fr .5fr auto; gap:6px; }
+    .case-part-row { grid-template-columns:26px 1.15fr 1fr .9fr .5fr auto; gap:6px; }
+    .case-part-index { display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#eef5f4; color:var(--teal); font-size:11px; font-weight:900; }
     .case-part-row input,.case-part-row select { height:32px; padding:0 8px; font-size:12px; }
     .case-part-row .remove-part { width:32px; height:32px; font-size:16px; }
     .case-parts-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:2px; }
     .case-parts-actions .outline-btn,.case-parts-actions .primary-btn { min-height:32px; padding:0 10px; font-size:12px; }
-    .detail-modal { width:min(1180px,100%); }
+    .detail-modal { position:relative; width:min(1180px,100%); height:90vh; display:flex; flex-direction:column; overflow:hidden; }
     .detail-title-row { display:flex; align-items:center; gap:16px; min-width:0; }
     .detail-title-row h2 { min-width:0; }
     .detail-header-summary { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-left:auto; }
@@ -226,9 +230,26 @@
     .detail-header-summary span.pending-sales strong { color:#a65312; }
     .detail-header-summary span.pending-service { border-left:3px solid #28a692; background:#e9f8f5; border-radius:7px; padding:5px 8px; }
     .detail-header-summary span.pending-service strong { color:#0f766e; }
-    .detail-content { padding:20px 23px; }
+    .detail-content { flex:1; min-height:0; padding:20px 23px; overflow:auto; }
+    .detail-summary-overlay { position:absolute; top:94px; right:23px; z-index:4; width:min(620px,calc(100% - 46px)); max-height:calc(90vh - 170px); overflow:auto; pointer-events:none; }
+    .detail-summary { margin:0; pointer-events:auto; }
+    .detail-summary-card { overflow:hidden; border:2px solid #2e9e8d; border-radius:13px; background:#f8fffd; box-shadow:0 16px 34px rgba(15,118,110,.24); }
+    .detail-summary-card::before { content:"案件基本資料"; display:block; padding:8px 13px; border-bottom:1px solid #b8e3da; background:#dff5f0; color:#11665b; font-size:12px; font-weight:900; letter-spacing:.04em; }
+    .detail-summary-header-toggle { align-self:center; margin-left:auto; min-height:32px; padding:0 11px; border:1px solid #6ea99f; border-radius:8px; background:#fff; color:#17665d; font:inherit; font-size:12px; font-weight:900; cursor:pointer; white-space:nowrap; }
+    .detail-summary-header-toggle:hover { background:#f0faf6; }
+    .detail-summary-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .detail-summary-item { min-width:0; padding:10px 13px; border-right:1px solid #ece8e2; border-bottom:1px solid #ece8e2; }
+    .detail-summary-item:nth-child(3n) { border-right:0; }
+    .detail-summary-item small { display:block; color:var(--muted-2); font-size:10px; font-weight:800; margin-bottom:4px; }
+    .detail-summary-item strong { display:block; color:var(--ink); font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+    .detail-summary-address { padding:10px 13px; }
+    .detail-summary-address small { display:block; color:var(--muted-2); font-size:10px; font-weight:800; margin-bottom:4px; }
+    .detail-summary-address strong { display:block; color:var(--ink); font-size:12px; line-height:1.55; }
+    .detail-summary.collapsed { display:none; }
     .detail-layout { display:grid; grid-template-columns:minmax(0,.94fr) minmax(420px,1.06fr); gap:16px; align-items:start; }
     .detail-column { display:grid; gap:16px; min-width:0; }
+    .detail-focus-panel { display:grid; gap:12px; padding:12px; border:1px solid #b8e3da; border-radius:14px; background:#edf9f6; }
+    .detail-focus-panel .detail-block { border-color:#d5ebe5; }
     .detail-status-grid { display:grid; grid-template-columns:minmax(0,2fr) minmax(180px,.7fr); gap:12px; }
     .detail-status-values { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:10px; }
     .detail-status-values span { display:block; color:var(--muted-2); font-size:11px; }
@@ -305,6 +326,17 @@
     .message-meta { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; }
     .message-meta strong { color:var(--navy-2); font-size:12px; }
     .message-content { margin:6px 0 0; white-space:pre-wrap; word-break:break-word; line-height:1.6; }
+    .message-media { display:flex; flex-wrap:wrap; gap:8px; margin-top:9px; }
+    .message-media-item { position:relative; width:132px; }
+    .message-image-link { display:block; width:132px; height:96px; overflow:hidden; border:1px solid #c8ddd8; border-radius:9px; background:#fff; }
+    .message-image-link img { width:100%; height:100%; display:block; object-fit:cover; }
+    .message-image-link:hover { border-color:var(--teal); box-shadow:0 2px 8px rgba(30,111,101,.18); }
+    .message-video-card { min-height:96px; border:1px solid #c8ddd8; border-radius:9px; overflow:hidden; background:#fff; }
+    .message-video-card video { width:100%; height:74px; display:block; background:#172a3a; object-fit:cover; }
+    .message-video-card a { display:block; padding:5px 7px; color:var(--navy-2); font-size:11px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .message-media-delete { position:absolute; top:4px; right:4px; min-height:24px; padding:0 7px; border:1px solid #fff; border-radius:7px; background:rgba(39,53,66,.82); color:#fff; font-size:11px; font-weight:800; }
+    .message-media-delete:hover { background:#a43d3a; }
+    .message-media-note { margin-top:6px; color:var(--muted); font-size:11px; }
     .message-actions { display:flex; justify-content:flex-end; gap:6px; margin-top:7px; }
     .message-actions .outline-btn { min-height:27px; padding:0 8px; font-size:11px; }
     .message-edit-input { width:100%; min-height:64px; resize:vertical; border:1px solid #c9dcd8; border-radius:8px; padding:8px; outline:none; font:inherit; color:var(--ink); }
@@ -313,6 +345,9 @@
     .message-form { display:flex; align-items:flex-end; gap:8px; margin-top:11px; }
     .message-form textarea { flex:1; min-height:42px; max-height:140px; resize:vertical; border:1px solid #dedbd6; border-radius:10px; padding:10px; outline:none; }
     .message-form button { flex:0 0 auto; min-height:42px; }
+    .message-form .outline-btn { min-width:74px; }
+    .message-form-wrap { margin-top:11px; }
+    .message-image-selection { min-height:17px; margin-top:5px; color:var(--muted); font-size:11px; word-break:break-word; }
     .legacy-inquiry-block { margin-top:12px; }
     .guest-note { margin:0 0 18px; padding:11px 14px; border:1px solid #cfe4e0; border-radius:11px; background:#f0faf6; color:#17665d; font-size:12px; }
     .login-modal { width:min(430px,100%); }
@@ -474,6 +509,10 @@
       .detail-layout { grid-template-columns:1fr; }
       .detail-title-row { align-items:flex-start; flex-direction:column; gap:7px; }
       .detail-header-summary { margin-left:0; }
+      .detail-summary-overlay { top:120px; }
+      .detail-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .detail-summary-item:nth-child(3n) { border-right:1px solid #ece8e2; }
+      .detail-summary-item:nth-child(2n) { border-right:0; }
     }
     @media (max-width: 760px) {
       .sidebar { width: 68px; flex-basis: 68px; padding: 20px 10px; }
@@ -498,6 +537,8 @@
       .detail-action-spacer { display:none; }
       .detail-header-summary { gap:8px; }
       .detail-header-summary span { padding-left:8px; }
+      .detail-summary-grid { grid-template-columns:1fr; }
+      .detail-summary-item,.detail-summary-item:nth-child(4n) { border-right:0; }
       h1 { font-size:24px; }
     }
   </style>
@@ -530,7 +571,7 @@
 
     <main class="main">
       <header class="topbar">
-        <div><div class="eyebrow" id="pageEyebrow">SERVICE DESK · 2026.10.20</div><h1 id="pageTitle">案件總覽</h1></div>
+        <div><div class="eyebrow" id="pageEyebrow">SERVICE DESK · V101.11.12</div><h1 id="pageTitle">案件總覽</h1></div>
         <div class="top-actions"><span class="server-status" id="serverStatus">連線中</span><span class="field-hint" id="identityLabel">訪客瀏覽</span><button class="outline-btn" id="loginButton" type="button">登入</button><button class="outline-btn" id="logoutButton" type="button" hidden>登出</button><button class="outline-btn admin-only" id="openDataModal" type="button">資料備份</button><button class="primary-btn case-writer" id="openModal"><span class="plus">＋</span>新增案件</button></div>
       </header>
 
@@ -697,7 +738,7 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="detailBackdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal detail-modal"><div class="modal-head"><div style="min-width:0"><div class="detail-title-row"><h2 id="detailTitle">案件詳細資料</h2><div class="detail-header-summary" id="detailHeaderSummary"></div></div><div class="field-hint" id="detailCaseNo"></div></div><button class="close" id="closeDetail" aria-label="關閉">×</button></div><div class="detail-content" id="detailContent"></div><div class="detail-actions"><div class="detail-action-group detail-workflow-group"><span class="detail-action-label">流程操作</span><span id="workflowActions" class="workflow-actions"></span></div><div class="detail-action-group"><button class="outline-btn danger-btn admin-only" id="deleteCase" type="button">刪除案件</button><button class="outline-btn" id="editCase" type="button">編輯案件</button><button class="outline-btn" id="printCase" type="button">列印案件</button></div><span class="detail-action-spacer"></span><button class="outline-btn" id="doneDetail" type="button">確認並返回</button></div></div></div>
+  <div class="modal-backdrop" id="detailBackdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal detail-modal"><div class="modal-head"><div style="min-width:0"><div class="detail-title-row"><h2 id="detailTitle">案件詳細資料</h2><div class="detail-header-summary" id="detailHeaderSummary"></div></div><div class="field-hint" id="detailCaseNo"></div></div><button class="detail-summary-header-toggle" id="toggleDetailSummary" type="button" aria-expanded="false">基本資料　⌄</button><button class="close" id="closeDetail" aria-label="關閉">×</button></div><div class="detail-summary-overlay" id="detailSummaryOverlay"></div><div class="detail-content" id="detailContent"></div><div class="detail-actions"><div class="detail-action-group detail-workflow-group"><span class="detail-action-label">流程操作</span><span id="workflowActions" class="workflow-actions"></span></div><div class="detail-action-group"><button class="outline-btn danger-btn admin-only" id="deleteCase" type="button">刪除案件</button><button class="outline-btn" id="editCase" type="button">編輯案件</button><button class="outline-btn" id="printCase" type="button">列印案件</button></div><span class="detail-action-spacer"></span><button class="outline-btn" id="doneDetail" type="button">確認並返回</button></div></div></div>
   <div class="modal-backdrop" id="closeCaseBackdrop" role="dialog" aria-modal="true" aria-labelledby="closeCaseTitle"><div class="modal close-case-modal"><div class="modal-head"><div><h2 id="closeCaseTitle">結案總結</h2><div class="field-hint">請記錄本案的最終處理結果。</div></div><button class="close" id="closeCaseDialog" type="button" aria-label="關閉">×</button></div><form id="closeCaseForm"><div class="form-grid"><p class="close-case-note field full">結案後會將處理情況作為案件總結顯示。</p><div class="field full"><label for="closeCaseHandling">處理情況 *</label><textarea id="closeCaseHandling" required maxlength="5000" placeholder="請摘要處理方式、結果與後續說明"></textarea></div></div><div class="login-help" id="closeCaseStatus" role="status"></div><div class="form-actions"><button class="outline-btn" id="cancelCloseCase" type="button">取消</button><button class="primary-btn" type="submit">確認結案</button></div></form></div></div>
   <div class="modal-backdrop" id="inquiryModal" role="dialog" aria-modal="true" aria-labelledby="inquiryModalTitle"><div class="modal"><div class="modal-head"><h2 id="inquiryModalTitle">新增問答紀錄</h2><button class="close" id="closeInquiryModal" type="button">×</button></div><form id="inquiryForm"><div class="form-grid"><div class="field"><label for="inquiryAsker">提問者／事項提出者</label><select id="inquiryAsker" required></select></div><div class="field"><label for="inquiryRespondent">回覆者（可留空）</label><select id="inquiryRespondent"></select></div><div class="field full"><label for="inquiryQuestion">問題／內部事項 *</label><textarea id="inquiryQuestion" required></textarea></div><div class="field full"><label for="inquiryAnswer">回覆（可稍後補）</label><textarea id="inquiryAnswer"></textarea></div></div><div class="form-actions"><button class="primary-btn" type="submit">儲存紀錄</button></div></form></div></div>
 
@@ -724,6 +765,9 @@
     let isAdmin = false;
     let currentRole = 'guest';
     let currentUserName = '';
+    let caseSeenStorageKey = '';
+    let caseSeenUpdates = {};
+    let highlightedCaseIds = new Set();
     let currentRevision = null;
     let cases = [];
     let categories = [];
@@ -854,6 +898,37 @@
       if (!response.ok) throw new Error(payload.error || `伺服器錯誤（${response.status}）`);
       return payload;
     };
+    function caseSeenKey() {
+      if (!['sales','service'].includes(currentRole) || !currentUserName) return '';
+      return `serviceDesk.caseSeen.${currentRole}.${encodeURIComponent(currentUserName)}`;
+    }
+    function saveCaseSeenUpdates() {
+      if (!caseSeenStorageKey) return;
+      try { localStorage.setItem(caseSeenStorageKey,JSON.stringify(caseSeenUpdates)); } catch { /* local storage may be unavailable */ }
+    }
+    function syncCaseHighlights() {
+      const key = caseSeenKey();
+      if (!key) { caseSeenStorageKey=''; caseSeenUpdates={}; highlightedCaseIds=new Set(); return; }
+      let stored = null;
+      try { stored = localStorage.getItem(key); } catch { stored=null; }
+      if (!stored) {
+        caseSeenStorageKey=key;
+        caseSeenUpdates=Object.fromEntries(cases.filter(item=>item.id && item.updated).map(item=>[item.id,item.updated]));
+        highlightedCaseIds=new Set();
+        saveCaseSeenUpdates();
+        return;
+      }
+      try { caseSeenUpdates=JSON.parse(stored)||{}; } catch { caseSeenUpdates={}; }
+      caseSeenStorageKey=key;
+      highlightedCaseIds=new Set(cases.filter(item=>item.id && item.updated && (!caseSeenUpdates[item.id] || new Date(item.updated)>new Date(caseSeenUpdates[item.id]))).map(item=>item.id));
+    }
+    function markCaseSeen(item) {
+      if (!item?.id || !caseSeenStorageKey || !item.updated) return;
+      caseSeenUpdates[item.id]=item.updated;
+      highlightedCaseIds.delete(item.id);
+      saveCaseSeenUpdates();
+      renderCases();
+    }
     const applyState = state => { cases=state.cases||[]; categories=state.categories||[]; groups=state.groups||[]; parts=state.parts||[]; customers=state.customers||[]; machines=state.machines||[]; staff=state.staff||[]; warrantyCards=state.warrantyCards||[]; responsibilityDepartments=state.responsibilityDepartments||[]; responsibilityReasons=state.responsibilityReasons||[]; ensureLocalGroups(); };
     function ensureLocalGroups() {
       if (!groups.some(group=>group.name==='待確認')) groups.unshift({name:'待確認',protected:true});
@@ -865,6 +940,7 @@
         currentRole = session.role || 'guest'; currentUserName = session.name || ''; isAdmin = ['admin','sales'].includes(currentRole);
         const result = await apiRequest('/api/state', {method:'GET', headers:{}});
         applyState(result.data);
+        syncCaseHighlights();
         currentRevision = result.revision;
         for (const id of selectedCaseIds) if (!cases.some(item=>item.id===id)) selectedCaseIds.delete(id);
         serverStatus.textContent = '伺服器已連線';
@@ -968,7 +1044,7 @@
       casePage = Math.min(casePage, totalPages);
       const start = (casePage - 1) * casePageSize;
       const visibleCases = filteredCases.slice(start, start + casePageSize);
-      document.getElementById('caseRows').innerHTML = visibleCases.length ? visibleCases.map(item => `<tr data-case-id="${escapeHtml(item.id)}"><td><input type="checkbox" data-select-case="${escapeHtml(item.id)}" ${selectedCaseIds.has(item.id)?'checked':''} aria-label="選取案件 ${escapeHtml(item.id)}"></td><td><button class="case-no case-open" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button></td><td>${escapeHtml(item.orderNumber||'—')}</td><td><span class="client">${escapeHtml(item.customer)}</span><small>${escapeHtml(item.machine||'—')}</small></td><td><span class="tag ${statusClasses[item.status]||'new'}">${statusLabels[item.status]||'新建'}</span></td><td>${escapeHtml(handlerLabel(item))}</td><td><span class="tag ${pendingActionClass(item)}">${escapeHtml(pendingActionLabel(item))}</span></td><td><span class="row-person"><span class="row-avatar">${escapeHtml((item.owner||'').slice(0,1))}</span>${escapeHtml(item.owner||'—')}</span></td><td>${formatUpdated(item.updated)}</td></tr>`).join('') : '<tr><td class="empty-row" colspan="9">沒有符合條件的案件，試試其他關鍵字或狀態。</td></tr>';
+      document.getElementById('caseRows').innerHTML = visibleCases.length ? visibleCases.map(item => `<tr class="${highlightedCaseIds.has(item.id)?`case-row-updated ${currentRole}`:''}" data-case-id="${escapeHtml(item.id)}"><td><input type="checkbox" data-select-case="${escapeHtml(item.id)}" ${selectedCaseIds.has(item.id)?'checked':''} aria-label="選取案件 ${escapeHtml(item.id)}"></td><td><button class="case-no case-open" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button></td><td>${escapeHtml(item.orderNumber||'—')}</td><td><span class="client">${escapeHtml(item.customer)}</span><small>${escapeHtml(item.machine||'—')}</small></td><td><span class="tag ${statusClasses[item.status]||'new'}">${statusLabels[item.status]||'新建'}</span></td><td>${escapeHtml(handlerLabel(item))}</td><td><span class="tag ${pendingActionClass(item)}">${escapeHtml(pendingActionLabel(item))}</span></td><td><span class="row-person"><span class="row-avatar">${escapeHtml((item.owner||'').slice(0,1))}</span>${escapeHtml(item.owner||'—')}</span></td><td>${formatUpdated(item.updated)}</td></tr>`).join('') : '<tr><td class="empty-row" colspan="9">沒有符合條件的案件，試試其他關鍵字或狀態。</td></tr>';
       document.getElementById('selectedCaseCount').textContent = selectedCaseIds.size ? `已選 ${selectedCaseIds.size} 筆案件` : '未選時匯出全部案件';
       document.getElementById('selectVisibleCases').checked = visibleCases.length > 0 && visibleCases.every(item=>selectedCaseIds.has(item.id));
       const rangeLabel = filteredCases.length ? `顯示 ${start + 1}–${Math.min(start + visibleCases.length, filteredCases.length)} / ${filteredCases.length} 筆案件` : '顯示 0 筆案件';
@@ -1267,7 +1343,7 @@
       mastersView.hidden = !showingMasters;
       staffView.hidden = !showingStaff;
       pageTitle.textContent = showingSimilar ? '同類型問題' : showingResponsibility ? '責任探討' : showingCategories ? '問題類別管理' : showingParts ? '零件清單管理' : showingMasters ? '客戶與機型管理' : showingStaff ? '人員管理' : '案件總覽';
-      pageEyebrow.textContent = showingSimilar ? 'SERVICE DESK · CASE KNOWLEDGE' : showingResponsibility ? 'SERVICE DESK · RESPONSIBILITY ANALYSIS' : showingCategories || showingParts || showingMasters || showingStaff ? 'SERVICE DESK · MASTER DATA' : 'SERVICE DESK · 2026.10.20';
+      pageEyebrow.textContent = showingSimilar ? 'SERVICE DESK · CASE KNOWLEDGE' : showingResponsibility ? 'SERVICE DESK · RESPONSIBILITY ANALYSIS' : showingCategories || showingParts || showingMasters || showingStaff ? 'SERVICE DESK · MASTER DATA' : 'SERVICE DESK · V101.11.12';
       document.querySelectorAll('.nav-item[data-view]').forEach(button=>button.classList.toggle('active', button.dataset.view===view));
       if (showingSimilar) { renderSimilarFilterOptions(); renderSimilarIssues(); }
       if (showingResponsibility) renderResponsibilityAnalysis();
@@ -1276,8 +1352,14 @@
       if (showingMasters) renderMasters();
       if (showingStaff) renderStaffManager();
     }
-    function casePartRowMarkup(part = {}) {
-      return `<div class="case-part-row"><input data-case-part="sku" aria-label="零件料號" list="casePartSkuOptions" placeholder="零件料號" value="${escapeHtml(part.sku||'')}"><input data-case-part="name" aria-label="零件名稱" placeholder="零件名稱" value="${escapeHtml(part.name||'')}"><select data-case-part="method" aria-label="處理方式"><option ${part.method==='維修'?'selected':''}>維修</option><option ${part.method==='銷售'?'selected':''}>銷售</option><option ${part.method==='更換'?'selected':''}>更換</option><option ${part.method==='借用'?'selected':''}>借用</option><option ${part.method==='退回'?'selected':''}>退回</option><option ${part.method==='待確認'?'selected':''}>待確認</option></select><input data-case-part="quantity" aria-label="數量" type="number" min="1" value="${escapeHtml(part.quantity||1)}"><button class="remove-part" type="button" data-remove-case-part aria-label="移除此零件">×</button></div>`;
+    function casePartRowMarkup(part = {}, index = 0) {
+      return `<div class="case-part-row"><span class="case-part-index" aria-label="項次">${index + 1}</span><input data-case-part="sku" aria-label="零件料號" list="casePartSkuOptions" placeholder="零件料號" value="${escapeHtml(part.sku||'')}"><input data-case-part="name" aria-label="零件名稱" placeholder="零件名稱" value="${escapeHtml(part.name||'')}"><select data-case-part="method" aria-label="處理方式"><option ${part.method==='維修'?'selected':''}>維修</option><option ${part.method==='銷售'?'selected':''}>銷售</option><option ${part.method==='更換'?'selected':''}>更換</option><option ${part.method==='借用'?'selected':''}>借用</option><option ${part.method==='退回'?'selected':''}>退回</option><option ${part.method==='待確認'?'selected':''}>待確認</option></select><input data-case-part="quantity" aria-label="數量" type="number" min="1" value="${escapeHtml(part.quantity||1)}"><button class="remove-part" type="button" data-remove-case-part aria-label="移除此零件">×</button></div>`;
+    }
+    function refreshCasePartIndices(editor = document.getElementById('casePartsEditor')) {
+      editor?.querySelectorAll('.case-part-row').forEach((row,index) => {
+        const label = row.querySelector('.case-part-index');
+        if (label) label.textContent = index + 1;
+      });
     }
     function localDateTimeValue(value = '') {
       const date = value ? new Date(value) : new Date();
@@ -1333,15 +1415,15 @@
       if (!panel) return;
       const detailItem = cases.find(item=>item.id===activeDetailId);
       const canManageAttachments = canEditCase(detailItem);
-      const list = attachments.length ? `<div class="attachment-list">${attachments.map(file=>`<div class="attachment-item"><div><strong>${escapeHtml(file.originalName)}</strong><small>${escapeHtml(file.mimeType||'檔案')} · ${formatBytes(file.size)} · ${escapeHtml(formatUpdated(file.uploadedAt))}</small></div><div class="attachment-actions"><a class="outline-btn" href="/api/cases/${encodeURIComponent(activeDetailId)}/attachments/${file.id}" download>下載</a>${canManageAttachments?`<button class="outline-btn danger-btn" type="button" data-delete-attachment="${file.id}">刪除</button>`:''}</div></div>`).join('')}</div>` : '<div class="inquiry-empty">目前尚未上傳附件。</div>';
-      panel.innerHTML = `<div class="detail-block"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><small>附件</small><strong>${attachments.length} 個檔案</strong></div><div class="attachment-actions">${canManageAttachments?'<input id="detailAttachmentInput" type="file" accept="image/*,video/*" multiple hidden><button class="outline-btn" type="button" id="uploadAttachments">＋ 上傳附件</button><button class="outline-btn" type="button" id="openCaseFolder">開啟資料夾</button>':'<span class="field-hint">可下載檔案</span>'}</div></div>${list}<div class="field-hint">附件實際儲存在伺服器；單檔上限 200 MB，僅接受圖片與影片。</div></div>`;
+      const list = attachments.length ? `<div class="attachment-list">${attachments.map(file=>{ const message = file.messageId && detailItem?.messages?.find(entry=>entry.id===file.messageId); const canDelete = file.messageId ? message?.authorName===currentUserName && message?.authorRole===currentRole : canManageAttachments; return `<div class="attachment-item"><div><strong>${escapeHtml(file.originalName)}</strong><small>${escapeHtml(file.mimeType||'檔案')} · ${formatBytes(file.size)} · ${escapeHtml(formatUpdated(file.uploadedAt))}${file.messageId?' · 留言附件':''}</small></div><div class="attachment-actions"><a class="outline-btn" href="/api/cases/${encodeURIComponent(activeDetailId)}/attachments/${file.id}" download>下載</a>${canDelete?`<button class="outline-btn danger-btn" type="button" data-delete-attachment="${file.id}">${file.messageId?'移除':'刪除'}</button>`:''}</div></div>`; }).join('')}</div>` : '<div class="inquiry-empty">目前尚未上傳附件。</div>';
+      panel.innerHTML = `<div class="detail-block"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><small>附件</small><strong>${attachments.length} 個檔案</strong></div><div class="attachment-actions">${canManageAttachments?'<input id="detailAttachmentInput" type="file" accept="image/*,video/*" multiple hidden><button class="outline-btn" type="button" id="uploadAttachments">＋ 上傳附件</button><button class="outline-btn" type="button" id="openCaseFolder">開啟資料夾</button>':'<span class="field-hint">可下載檔案</span>'}</div></div>${list}<div class="field-hint">包含一般附件與留言附件；檔案實際儲存在伺服器。單檔上限 200 MB，僅接受圖片與影片。</div></div>`;
       if (canManageAttachments) {
         const input = document.getElementById('detailAttachmentInput');
         document.getElementById('uploadAttachments').addEventListener('click',()=>input.click());
         input.addEventListener('change',event=>uploadAttachments(event.target.files));
         document.getElementById('openCaseFolder').addEventListener('click',openCaseFolder);
-        panel.querySelectorAll('[data-delete-attachment]').forEach(button=>button.addEventListener('click',()=>deleteAttachment(button.dataset.deleteAttachment)));
       }
+      panel.querySelectorAll('[data-delete-attachment]').forEach(button=>button.addEventListener('click',()=>deleteAttachment(button.dataset.deleteAttachment)));
     }
     async function loadAttachments(caseId = activeDetailId) {
       try { const result = await apiRequest(`/api/cases/${encodeURIComponent(caseId)}/attachments`, {method:'GET', headers:{}}); if (caseId === activeDetailId) renderAttachments(result.data||[]); }
@@ -1371,8 +1453,8 @@
       const canAdd = currentRole !== 'guest';
       const roleLabels = { admin:'管理者', sales:'業務', service:'售服' };
       const messages = item.messages || [];
-      const list = messages.length ? messages.map(message => { const canEdit = canAdd && message.authorName===currentUserName && message.authorRole===currentRole; return `<div class="message-item ${message.authorName===currentUserName?'mine':''}" data-message-id="${message.id}"><div class="message-meta"><strong>${escapeHtml(message.authorName||'—')}</strong><span>${escapeHtml(roleLabels[message.authorRole]||'使用者')}</span><span>${escapeHtml(formatUpdated(message.createdAt))}</span></div><p class="message-content">${escapeHtml(message.content)}</p>${canEdit?`<div class="message-actions"><button class="outline-btn" type="button" data-edit-message="${message.id}">編輯</button></div>`:''}</div>`; }).join('') : '<div class="inquiry-empty">尚未有留言，開始這段案件對話吧。</div>';
-      const composer = canAdd ? '<form class="message-form" id="messageForm"><textarea id="messageContent" maxlength="5000" required placeholder="輸入留言…"></textarea><button class="primary-btn" type="submit">送出留言</button></form>' : '<div class="field-hint">登入後即可新增留言。</div>';
+      const list = messages.length ? messages.map(message => { const canEdit = canAdd && message.authorName===currentUserName && message.authorRole===currentRole; const messageMedia = (message.attachments || []).map(file => { const url = `/api/cases/${encodeURIComponent(item.id)}/attachments/${file.id}?inline=1`; const remove = canEdit ? `<button class="message-media-delete" type="button" data-delete-message-attachment="${file.id}">移除</button>` : ''; const media = String(file.mimeType||'').startsWith('video/') ? `<div class="message-video-card"><video controls preload="metadata"><source src="${url}" type="${escapeHtml(file.mimeType)}">此瀏覽器無法預覽影片。</video><a href="${url}" target="_blank" rel="noopener" title="開啟 ${escapeHtml(file.originalName)}">▶ ${escapeHtml(file.originalName)}</a></div>` : `<a class="message-image-link" href="${url}" target="_blank" rel="noopener" title="開啟 ${escapeHtml(file.originalName)}"><img src="${url}" alt="${escapeHtml(file.originalName)}" loading="lazy"></a>`; return `<div class="message-media-item">${media}${remove}</div>`; }).join(''); return `<div class="message-item ${message.authorName===currentUserName?'mine':''}" data-message-id="${message.id}"><div class="message-meta"><strong>${escapeHtml(message.authorName||'—')}</strong><span>${escapeHtml(roleLabels[message.authorRole]||'使用者')}</span><span>${escapeHtml(formatUpdated(message.createdAt))}</span></div><p class="message-content">${escapeHtml(message.content)}</p>${messageMedia?`<div class="message-media">${messageMedia}</div><div class="message-media-note">點擊圖片可放大；影片可直接預覽或另開播放。</div>`:''}${canEdit?`<div class="message-actions"><button class="outline-btn" type="button" data-edit-message="${message.id}">編輯</button></div>`:''}</div>`; }).join('') : '<div class="inquiry-empty">尚未有留言，開始這段案件對話吧。</div>';
+      const composer = canAdd ? '<div class="message-form-wrap"><form class="message-form" id="messageForm"><textarea id="messageContent" maxlength="5000" required placeholder="輸入留言…"></textarea><input id="messageAttachmentInput" type="file" accept="image/*,video/*" multiple hidden><button class="outline-btn" type="button" data-choose-message-attachments>＋ 附件</button><button class="primary-btn" type="submit">送出留言</button></form><div class="message-image-selection" id="messageAttachmentSelection">可選擇圖片或影片，會顯示在這則留言內。</div></div>' : '<div class="field-hint">登入後即可新增留言。</div>';
       return `<div class="detail-block"><small>案件留言</small><div class="message-list">${list}</div>${composer}</div>`;
     }
     function renderInquiryPanel(item) {
@@ -1444,7 +1526,7 @@
       const editable = canEditCase(item) && !['closed','void'].includes(item.status);
       const rows = (item.parts||[]).map(casePartRowMarkup).join('');
       if (!editable) {
-        const list = (item.parts||[]).length ? `<div class="table-wrap"><table class="detail-parts"><thead><tr><th>料號</th><th>零件</th><th>方式</th><th>數量</th></tr></thead><tbody>${item.parts.map(part=>`<tr><td>${escapeHtml(part.sku||'—')}</td><td>${escapeHtml(part.name||'—')}</td><td>${escapeHtml(part.method||'—')}</td><td>${escapeHtml(part.quantity)}</td></tr>`).join('')}</tbody></table></div>` : '<p>尚未記錄零件。</p>';
+        const list = (item.parts||[]).length ? `<div class="table-wrap"><table class="detail-parts"><thead><tr><th>項次</th><th>料號</th><th>零件</th><th>方式</th><th>數量</th></tr></thead><tbody>${item.parts.map((part,index)=>`<tr><td>${index + 1}</td><td>${escapeHtml(part.sku||'—')}</td><td>${escapeHtml(part.name||'—')}</td><td>${escapeHtml(part.method||'—')}</td><td>${escapeHtml(part.quantity)}</td></tr>`).join('')}</tbody></table></div>` : '<p>尚未記錄零件。</p>';
         return `<div class="detail-block"><small>零件修繕清單</small>${list}</div>`;
       }
       const options = parts.filter(part=>part.active!==false).map(part=>`<option value="${escapeHtml(part.sku)}">${escapeHtml(part.name)}</option>`).join('');
@@ -1453,6 +1535,7 @@
     function openDetail(caseId) {
       const item = cases.find(entry => entry.id === caseId);
       if (!item) return;
+      markCaseSeen(item);
       activeDetailId = caseId;
       document.getElementById('detailTitle').textContent = `${item.customer} · ${item.machine}`;
       document.getElementById('detailCaseNo').textContent = item.id;
@@ -1460,14 +1543,23 @@
       const parts = renderCasePartsPanel(item);
       const messages = renderMessagePanel(item);
       const inquiries = renderInquiryPanel(item);
-      const metadata = `<div class="detail-meta"><div><small>訂單號碼</small><strong>${escapeHtml(item.orderNumber||'—')}</strong></div><div><small>出廠日期</small><strong>${escapeHtml(item.manufacturedDate||'—')}</strong></div><div><small>保修卡號</small><strong>${escapeHtml(item.warranty||'—')}</strong></div><div><small>客戶聯絡人</small><strong>${escapeHtml(item.contact||'—')}</strong></div><div><small>聯絡電話</small><strong>${escapeHtml(item.phone||'—')}</strong></div><div><small>Email</small><strong>${escapeHtml(item.email||'—')}</strong></div><div><small>報修日期</small><strong>${escapeHtml(item.reportDate||'—')}</strong></div><div><small>服務日期</small><strong>${escapeHtml(item.serviceDate||'—')}</strong></div>${item.isTest?'<div><small>資料標記</small><strong>測試案件</strong></div>':''}</div>`;
-      const addressPanel = `<div class="detail-block"><small>維修地址</small><p>${escapeHtml(item.address||'—')}</p></div>`;
+      const summaryItems = [
+        ['訂單號碼',item.orderNumber],['出廠日期',item.manufacturedDate],['保修卡號',item.warranty],['客戶聯絡人',item.contact],
+        ['聯絡電話',item.phone],['Email',item.email],['報修日期',item.reportDate],['服務日期',item.serviceDate]
+      ];
+      if (item.isTest) summaryItems.push(['資料標記','測試案件']);
+      const summary = `<section class="detail-summary collapsed" id="detailSummary"><div class="detail-summary-card"><div class="detail-summary-body"><div class="detail-summary-grid">${summaryItems.map(([label,value])=>`<div class="detail-summary-item"><small>${label}</small><strong title="${escapeHtml(value||'—')}">${escapeHtml(value||'—')}</strong></div>`).join('')}</div><div class="detail-summary-address"><small>維修地址</small><strong>${escapeHtml(item.address||'—')}</strong></div></div></div></section>`;
       const isClosed = item.status === 'closed';
       const descriptionPanel = `<div class="detail-block"><small>故障描述</small><p>${escapeHtml(item.description||'—')}</p></div>`;
       const handlingPanel = `<div class="detail-block"><small>處理情況</small><p>${isClosed ? escapeHtml(item.handling||'尚未填寫') : '結案時填寫'}</p></div>`;
       const categoriesPanel = renderCaseCategoryPanel(item);
       const returnReason = item.returnReason ? `<div class="detail-block"><small>退回售服原因</small><p>${escapeHtml(item.returnReason)}</p></div>` : '';
-      document.getElementById('detailContent').innerHTML = `<div class="detail-layout"><div class="detail-column">${metadata}${addressPanel}${handlingPanel}${categoriesPanel}${renderResponsibilityPanel(item)}${returnReason}</div><div class="detail-column">${descriptionPanel}${messages}${inquiries}<div id="detailAttachments"></div>${parts}</div></div>`;
+      document.getElementById('detailSummaryOverlay').innerHTML = summary;
+      const focusPanel = `<div class="detail-focus-panel">${descriptionPanel}${messages}</div>`;
+      document.getElementById('detailContent').innerHTML = `<div class="detail-layout"><div class="detail-column">${focusPanel}${inquiries}</div><div class="detail-column"><div id="detailAttachments"></div>${parts}${handlingPanel}${categoriesPanel}${renderResponsibilityPanel(item)}${returnReason}</div></div>`;
+      const summaryToggle = document.getElementById('toggleDetailSummary');
+      summaryToggle.setAttribute('aria-expanded','false');
+      summaryToggle.textContent = '基本資料　⌄';
       renderWorkflowActions(item);
       detailBackdrop.classList.add('open');
       renderAttachments([]);
@@ -1500,7 +1592,7 @@
     function openPrintPreview(caseId = activeDetailId) {
       const item = cases.find(entry => entry.id === caseId);
       if (!item) return;
-      const parts = (item.parts||[]).length ? `<table class="print-parts"><thead><tr><th>料號</th><th>零件名稱</th><th>處理方式</th><th>數量</th></tr></thead><tbody>${item.parts.map(part=>`<tr><td>${escapeHtml(part.sku||'—')}</td><td>${escapeHtml(part.name||'—')}</td><td>${escapeHtml(part.method||'—')}</td><td>${escapeHtml(part.quantity||'—')}</td></tr>`).join('')}</tbody></table>` : '<p>未記錄零件。</p>';
+      const parts = (item.parts||[]).length ? `<table class="print-parts"><thead><tr><th>項次</th><th>料號</th><th>零件名稱</th><th>處理方式</th><th>數量</th></tr></thead><tbody>${item.parts.map((part,index)=>`<tr><td>${index + 1}</td><td>${escapeHtml(part.sku||'—')}</td><td>${escapeHtml(part.name||'—')}</td><td>${escapeHtml(part.method||'—')}</td><td>${escapeHtml(part.quantity||'—')}</td></tr>`).join('')}</tbody></table>` : '<p>未記錄零件。</p>';
       const inquiryPrint = (item.inquiries||[]).length ? `<table class="print-parts"><thead><tr><th>時間</th><th>詢問人</th><th>詢問對象</th><th>詢問內容</th><th>回覆</th></tr></thead><tbody>${item.inquiries.map(inquiry=>`<tr><td>${escapeHtml(formatUpdated(inquiry.askedAt))}</td><td>${escapeHtml(inquiry.asker||'—')}</td><td>${escapeHtml(inquiry.respondent||'—')}</td><td>${escapeHtml(inquiry.question||'—')}</td><td>${escapeHtml(inquiry.answer||'—')}</td></tr>`).join('')}</tbody></table>` : '<p>未記錄詢問過程。</p>';
       const messageRoleLabels = { admin:'管理者', sales:'業務', service:'售服' };
       const messagePrint = (item.messages||[]).length ? `<table class="print-parts"><thead><tr><th>時間</th><th>留言者</th><th>角色</th><th>留言內容</th></tr></thead><tbody>${item.messages.map(message=>`<tr><td>${escapeHtml(formatUpdated(message.createdAt))}</td><td>${escapeHtml(message.authorName||'—')}</td><td>${escapeHtml(messageRoleLabels[message.authorRole]||'使用者')}</td><td>${escapeHtml(message.content||'—')}</td></tr>`).join('')}</tbody></table>` : '<p>未記錄案件留言。</p>';
@@ -1751,20 +1843,45 @@
         openDetail(activeDetailId);
       } catch (error) { status.textContent = error.message||'結案失敗。'; }
     });
+    document.getElementById('toggleDetailSummary').addEventListener('click',()=>{
+      const summary = document.getElementById('detailSummary');
+      if (!summary) return;
+      const collapsed = summary.classList.toggle('collapsed');
+      const summaryToggle = document.getElementById('toggleDetailSummary');
+      summaryToggle.setAttribute('aria-expanded',String(!collapsed));
+      summaryToggle.textContent = collapsed ? '基本資料　⌄' : '收合資料　⌃';
+    });
     document.getElementById('detailContent').addEventListener('click',async event=>{
+      if (event.target.closest('[data-choose-message-attachments]')) {
+        document.getElementById('messageAttachmentInput')?.click();
+        return;
+      }
+      const removeMessageAttachment = event.target.closest('[data-delete-message-attachment]');
+      if (removeMessageAttachment) {
+        if (!confirm('確定要移除此留言附件嗎？移除後無法復原。')) return;
+        try {
+          await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/attachments/${removeMessageAttachment.dataset.deleteMessageAttachment}`, {method:'DELETE', body:'{}'});
+          await loadState();
+          openDetail(activeDetailId);
+        } catch (error) { alert(error.message||'留言附件移除失敗。'); }
+        return;
+      }
       const addCasePart = event.target.closest('#addCasePart');
       if (addCasePart) {
         const editor = document.getElementById('casePartsEditor');
         if (!editor) return;
         editor.querySelector('.field-hint')?.remove();
-        editor.insertAdjacentHTML('beforeend',casePartRowMarkup());
+        editor.insertAdjacentHTML('beforeend',casePartRowMarkup({},editor.querySelectorAll('.case-part-row').length));
+        refreshCasePartIndices(editor);
         editor.querySelector('.case-part-row:last-child [data-case-part="sku"]')?.focus();
         return;
       }
       const removeCasePart = event.target.closest('[data-remove-case-part]');
       if (removeCasePart) {
         if (!confirm('確定要移除這筆零件嗎？')) return;
+        const editor = document.getElementById('casePartsEditor');
         removeCasePart.closest('.case-part-row')?.remove();
+        refreshCasePartIndices(editor);
         return;
       }
       const saveCaseParts = event.target.closest('#saveCaseParts');
@@ -1882,6 +1999,12 @@
       }
     });
     document.getElementById('detailContent').addEventListener('change',event=>{
+      if (event.target.matches('#messageAttachmentInput')) {
+        const status = document.getElementById('messageAttachmentSelection');
+        const files = [...event.target.files];
+        if (status) status.textContent = files.length ? `已選擇 ${files.length} 個附件：${files.map(file=>file.name).join('、')}` : '可選擇圖片或影片，會顯示在這則留言內。';
+        return;
+      }
       if (event.target.matches('[data-case-category-group]')) {
         const editor = event.target.closest('[data-case-category-editor]');
         const itemPicker = editor?.querySelector('[data-case-category-item]');
@@ -1917,12 +2040,23 @@
       const input = document.getElementById('messageContent');
       const content = input.value.trim();
       if (!content) return;
+      const attachmentFiles = [...(document.getElementById('messageAttachmentInput')?.files || [])];
       const button = event.target.querySelector('button[type="submit"]');
       button.disabled = true;
       try {
-        await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/messages`,{method:'POST',body:JSON.stringify({content})});
+        const result = await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/messages`,{method:'POST',body:JSON.stringify({content})});
+        const uploaded = [];
+        const failed = [];
+        for (const file of attachmentFiles) {
+          try {
+            if (file.size > 200*1024*1024) throw new Error('超過 200 MB');
+            await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/attachments?messageId=${result.data.id}`, {method:'POST', headers:{'Content-Type':'application/octet-stream','X-File-Name':encodeURIComponent(file.name),'X-File-Type':file.type}, body:file});
+            uploaded.push(file.name);
+          } catch (error) { failed.push(`${file.name}（${error.message||'上傳失敗'}）`); }
+        }
         await loadState();
         openDetail(activeDetailId);
+        if (failed.length) alert(`留言已送出。附件成功 ${uploaded.length} 個，失敗 ${failed.length} 個：\n${failed.join('\n')}`);
       } catch (error) { alert(error.message||'留言送出失敗。'); button.disabled = false; }
     });
     document.getElementById('closeInquiryModal').addEventListener('click',()=>document.getElementById('inquiryModal').classList.remove('open'));
