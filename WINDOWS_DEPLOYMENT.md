@@ -74,4 +74,44 @@ Invoke-RestMethod http://127.0.0.1:8080/api/health
 Get-ChildItem .\data, .\backups, .\attachments
 ```
 
+## LINE 內部通知（第一階段）
+
+LINE 通知預設為關閉；設定 Channel access token 並重新啟動售服系統後，新建案件與案件留言才會推播。
+
+```text
+SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN
+```
+
+建立群組通知前，另需設定只供伺服器使用的 webhook 簽章密鑰：
+
+```text
+SERVICE_DESK_LINE_CHANNEL_SECRET
+```
+
+- `SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN`：LINE Messaging API 的 Channel access token。不得寫入原始碼、Git、部署 ZIP 或交接文件。
+- `SERVICE_DESK_LINE_CHANNEL_SECRET`：LINE Developers 的 Channel secret，只用於驗證 `POST /line/webhook` 的 `x-line-signature`；不得寫入原始碼、Git、部署 ZIP、交接文件或 log。
+- 未設定、設定不完整，或 LINE 暫時傳送失敗時，案件留言仍會正常儲存；系統只會略過通知或記錄失敗訊息。
+
+`POST /line/webhook` 只接受有效簽章的 LINE webhook。驗證成功的群組收件地址會由伺服器寫入受保護的本機 `data\line-webhook-target-id.txt`，不會出現在 HTTP 回應或 log。正式通知會直接由伺服器呼叫 LINE Push API，不需要持續 webhook、公開網址或將收件地址設為環境變數。不得讀取、貼上或以電子郵件傳送該收件地址。
+
+請在伺服器以系統管理員 PowerShell 設定，將尖括號中的值替換為實際值：
+
+```powershell
+[Environment]::SetEnvironmentVariable('SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN', '<LINE token>', 'Machine')
+```
+
+設定後重新啟動售服系統。不要截圖、貼上或以電子郵件傳送 token。
+
+## 內網 Windows 通知小工具
+
+此方案不需要 Cloudflare、外網入口、網域或 LINE。小工具只向公司內網售服伺服器輪詢，收到的資料只有案號、留言角色與時間；不包含客戶名稱、留言內容或附件。
+
+1. 系統管理者登入售服系統，進入「人員管理」的「內網 Windows 通知小工具」，為每台電腦建立一枚裝置憑證。憑證只會顯示一次。
+2. 建置 `client-helper\ServiceDeskNotificationHelper`，再將安裝檔與 `publish\ServiceDeskNotificationHelper.exe` 交給該電腦的使用者。
+3. 使用者雙擊 `Install-ServiceDeskNotificationHelper.cmd`，輸入公司內網售服網址與裝置憑證。程式會安裝到目前使用者的 `%LOCALAPPDATA%\ServiceDesk\NotificationHelper`，並設定登入 Windows 後自動啟動。
+4. 管理者可在「人員管理」停用單一裝置；停用後該裝置下次查詢即無法取得通知。
+5. 不再使用時，該電腦的使用者可執行 `Uninstall-ServiceDeskNotificationHelper.cmd`，移除自動啟動與本機裝置憑證；管理者也應在售服系統停用對應裝置。
+
+小工具預設每 60 秒查詢一次。業務電腦只接收售服／管理者新增的留言；售服電腦只接收業務／管理者新增的留言；管理者電腦接收全部新留言。
+
 訪客可以查看、搜尋、篩選、開啟詳細資料與列印。案件狀態只保留「新建、處理中、已結案、作廢」；等待客戶、等待零件、待確認、退回等舊狀態會歸入「處理中」。案件另以「目前處理方」標示業務或售服，轉交流程使用明確的「交由售服查證」與「回報業務確認」按鈕。業務與售服登入後都能看到全部案件，兩組角色都能填寫案件與處理資料、回覆或編輯溝通紀錄、填寫結案責任，以及管理案件附件；結案按鈕只允許業務／管理者。一般案件儲存不會暗中新增或修改客戶、機型主檔。業務與管理者可調整客戶、機型、問題類別、零件清單、人員名單等主檔，也可刪除案件、備份與還原；售服不能執行這些管理操作。三種 Excel 可匯出所選案件或全部案件。權限由伺服器端執行，不僅是畫面隱藏按鈕。

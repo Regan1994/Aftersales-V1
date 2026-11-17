@@ -698,6 +698,7 @@
           <div class="table-footer" id="staffCount"></div>
         </section>
         <section class="panel settings-panel"><h2>個人登入</h2><p>由管理者在各人員右側設定或重設密碼；系統不會顯示既有密碼。</p><p id="passwordStatus" role="status"></p></section>
+        <section class="panel settings-panel system-admin-only" id="notificationDevicePanel"><h2>內網 Windows 通知小工具</h2><p>每台電腦建立一枚可撤銷的裝置憑證。小工具只會收到案號、留言角色與時間，不會收到客戶、留言內容或附件。</p><form id="notificationDeviceForm" class="settings-row"><label>電腦名稱 <input id="notificationDeviceLabel" maxlength="80" required placeholder="例如：售服辦公室電腦" /></label><label>通知對象 <select id="notificationDeviceRole"><option value="service">售服電腦（接收業務留言）</option><option value="sales">業務電腦（接收售服留言）</option><option value="admin">管理者電腦（接收全部留言）</option></select></label><button class="primary-btn" type="submit">建立裝置憑證</button></form><p id="notificationDeviceStatus" class="field-hint" role="status"></p><div id="notificationDeviceRows"></div></section>
         <section class="panel settings-panel"><h2>責任歸屬選項</h2><p>先建立責任部門，再在各部門下新增原因；停用後不影響歷史案件。</p><form id="responsibilityOptionForm" class="settings-row admin-only"><label>新責任部門 <input id="responsibilityDepartmentName" required /></label><button class="primary-btn" type="submit">新增部門</button></form><div id="responsibilityOptionList"></div></section>
       </div>
     </main>
@@ -840,6 +841,10 @@
     const staffModal = document.getElementById('staffModal');
     const staffForm = document.getElementById('staffForm');
     let editingStaffName = null;
+    let notificationDevices = [];
+    const notificationDeviceForm = document.getElementById('notificationDeviceForm');
+    const notificationDeviceRows = document.getElementById('notificationDeviceRows');
+    const notificationDeviceStatus = document.getElementById('notificationDeviceStatus');
     const customerRows = document.getElementById('customerRows');
     const machineRows = document.getElementById('machineRows');
     const customerModal = document.getElementById('customerModal');
@@ -946,6 +951,7 @@
         serverStatus.textContent = '伺服器已連線';
         serverStatus.classList.remove('offline');
         updatePermissions();
+        if (currentRole === 'admin') loadNotificationDevices(); else { notificationDevices=[]; renderNotificationDevices(); }
         renderSimilarFilterOptions(); renderPartOptions(); renderCases();
       } catch (error) {
         serverStatus.textContent = '無法連線'; serverStatus.classList.add('offline');
@@ -967,6 +973,7 @@
     const setDataStatus = message => { dataStatus.textContent = message; };
     function updatePermissions() {
       document.querySelectorAll('.admin-only').forEach(element => { element.hidden = !isAdmin; });
+      document.querySelectorAll('.system-admin-only').forEach(element => { element.hidden = currentRole !== 'admin'; });
       document.querySelectorAll('.admin-management').forEach(element => { element.hidden = currentRole === 'guest'; });
       document.querySelectorAll('.case-writer').forEach(element => { element.hidden = false; });
       if (currentRole === 'guest' && ['masters','categories','parts','staff'].includes(currentView)) switchView('overview');
@@ -1257,7 +1264,18 @@
         return `<tr><td><span class="client">${escapeHtml(item.name)}</span></td><td>${roleLabel}</td><td>${item.loginEnabled?'已設定':'尚未設定'}</td><td>${usage} 件</td><td><span class="staff-status">${item.active===false?'已停用':'啟用中'}</span></td><td>${sorting}</td><td><div class="category-actions">${actions}</div></td></tr>`;
       }).join('') : '<tr><td class="empty-row" colspan="7">沒有符合條件的人員。</td></tr>';
       document.getElementById('staffCount').textContent = `顯示 ${visible.length} / ${staff.length} 位人員`;
+      renderNotificationDevices();
       renderResponsibilityOptions();
+    }
+    function renderNotificationDevices() {
+      if (!notificationDeviceRows) return;
+      const roleLabel = {sales:'業務',service:'售服',admin:'管理者'};
+      notificationDeviceRows.innerHTML = notificationDevices.length ? `<div class="table-wrap"><table class="staff-table"><thead><tr><th>電腦</th><th>接收對象</th><th>狀態</th><th>最後查詢</th><th>操作</th></tr></thead><tbody>${notificationDevices.map(device=>`<tr><td>${escapeHtml(device.label)}</td><td>${roleLabel[device.recipientRole]||'—'}</td><td><span class="staff-status">${device.active?'啟用中':'已停用'}</span></td><td>${escapeHtml(formatUpdated(device.lastPolledAt)||'尚未查詢')}</td><td><button class="outline-btn ${device.active?'danger-btn':''}" type="button" data-toggle-notification-device="${escapeHtml(device.id)}" data-notification-device-active="${device.active?'false':'true'}">${device.active?'停用':'啟用'}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="field-hint">尚未建立通知裝置。</p>';
+    }
+    async function loadNotificationDevices() {
+      if (currentRole !== 'admin') return;
+      try { const result = await apiRequest('/api/notification-devices',{method:'GET',headers:{}}); notificationDevices=result.data||[]; renderNotificationDevices(); }
+      catch (error) { notificationDeviceStatus.textContent=error.message||'無法讀取通知裝置。'; }
     }
     function renderResponsibilityOptions() {
       const panel = document.getElementById('responsibilityOptionList');
@@ -2359,6 +2377,27 @@
         staff = staff.filter(item=>item.name!==name);
         persist(); renderOwnerOptions(); renderStaffManager();
       }
+    });
+    notificationDeviceForm.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const label = document.getElementById('notificationDeviceLabel').value.trim();
+      const recipientRole = document.getElementById('notificationDeviceRole').value;
+      if (!label) return;
+      notificationDeviceStatus.textContent='建立中…';
+      try {
+        const result = await apiRequest('/api/notification-devices',{method:'POST',body:JSON.stringify({label,recipientRole})});
+        document.getElementById('notificationDeviceLabel').value='';
+        notificationDeviceStatus.innerHTML=`請立即複製此裝置憑證到該電腦的安裝程式；關閉或重新整理後將不會再顯示：<br><code>${escapeHtml(result.data.token)}</code>`;
+        await loadNotificationDevices();
+      } catch (error) { notificationDeviceStatus.textContent=error.message||'建立通知裝置失敗。'; }
+    });
+    notificationDeviceRows.addEventListener('click',async event=>{
+      const button = event.target.closest('[data-toggle-notification-device]');
+      if (!button) return;
+      const active = button.dataset.notificationDeviceActive === 'true';
+      if (!active && !confirm('確定要停用這台通知電腦嗎？它將無法再取得新通知。')) return;
+      try { await apiRequest(`/api/notification-devices/${encodeURIComponent(button.dataset.toggleNotificationDevice)}`,{method:'PUT',body:JSON.stringify({active})}); await loadNotificationDevices(); }
+      catch (error) { alert(error.message||'更新通知裝置失敗。'); }
     });
     document.querySelectorAll('[data-password-role]').forEach(button=>button.addEventListener('click',async()=>{
       const role = button.dataset.passwordRole;

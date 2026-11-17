@@ -9,3 +9,6 @@ logs/
 client-helper/OpenCaseFolderHelper/bin/
 client-helper/OpenCaseFolderHelper/obj/
 client-helper/OpenCaseFolderHelper/publish/
+client-helper/ServiceDeskNotificationHelper/bin/
+client-helper/ServiceDeskNotificationHelper/obj/
+client-helper/ServiceDeskNotificationHelper/publish/

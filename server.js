@@ -20,6 +20,8 @@ const MAX_JSON_BODY_BYTES = 12 * 1024 * 1024;
 const MAX_ATTACHMENT_BYTES = 200 * 1024 * 1024;
 const BACKUP_RETENTION = 30;
 const BACKUP_CHECK_MS = 60 * 1000;
+const LINE_PUSH_ENDPOINT = 'https://api.line.me/v2/bot/message/push';
+const LINE_WEBHOOK_MAX_BYTES = 1024 * 1024;
 const CASE_STATUS_VALUES = new Set(['new', 'processing', 'closed', 'void']);
 const LEGACY_CASE_STATUS_MAP = {
   waitingCustomer: 'processing', waiting: 'processing', pending: 'processing',
@@ -96,6 +98,17 @@ db.exec(`
     password_hash TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS notification_devices (
+    id TEXT PRIMARY KEY,
+    label TEXT NOT NULL,
+    recipient_role TEXT NOT NULL,
+    token_hash TEXT NOT NULL UNIQUE,
+    initial_cursor INTEGER NOT NULL DEFAULT 0,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL,
+    last_polled_at TEXT NOT NULL DEFAULT ''
+  );
+  CREATE INDEX IF NOT EXISTS notification_devices_active_idx ON notification_devices(active);
   CREATE TABLE IF NOT EXISTS responsibility_departments (
     name TEXT PRIMARY KEY,
     active INTEGER NOT NULL DEFAULT 1
@@ -660,6 +673,105 @@ function saveInquiry(caseId, input, role, inquiryId = null) {
   else inquiryId = Number(db.prepare('INSERT INTO case_inquiries(case_id,asked_at,asker,respondent,question,answer,created_by_role) VALUES(?,?,?,?,?,?,?)').run(caseId,askedAt,asker,respondent,question,answer,role).lastInsertRowid);
   return db.prepare('SELECT id,asked_at AS askedAt,asker,respondent,question,answer,created_by_role AS createdByRole FROM case_inquiries WHERE id=?').get(inquiryId);
 }
+function lineNotificationConfig() {
+  const token = String(process.env.SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN || '').trim();
+  const target = String(process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID || '').trim() || persistedLineWebhookTarget();
+  return token && target ? { token, target } : null;
+}
+function notificationDeviceTokenHash(token) { return crypto.createHash('sha256').update(String(token || '')).digest('hex'); }
+function notificationDeviceJson(row) {
+  return { id:row.id, label:row.label, recipientRole:row.recipient_role, active:Boolean(row.active), createdAt:row.created_at, lastPolledAt:row.last_polled_at || '' };
+}
+function notificationDeviceRole(value) {
+  const role = String(value || '').trim();
+  if (!['sales','service','admin'].includes(role)) throw new Error('通知裝置角色無效。');
+  return role;
+}
+function createNotificationDevice(input) {
+  const label = String(input?.label || '').trim();
+  if (!label || label.length > 80) throw new Error('請輸入 1 到 80 個字元的通知裝置名稱。');
+  const recipientRole = notificationDeviceRole(input?.recipientRole);
+  const id = crypto.randomUUID();
+  const token = crypto.randomBytes(32).toString('base64url');
+  const initialCursor = Number(db.prepare('SELECT COALESCE(MAX(id),0) AS value FROM case_messages').get().value || 0);
+  const createdAt = nowIso();
+  db.prepare('INSERT INTO notification_devices(id,label,recipient_role,token_hash,initial_cursor,active,created_at) VALUES(?,?,?,?,?,1,?)').run(id,label,recipientRole,notificationDeviceTokenHash(token),initialCursor,createdAt);
+  return { device:notificationDeviceJson(db.prepare('SELECT * FROM notification_devices WHERE id=?').get(id)), token };
+}
+function notificationDeviceFrom(req) {
+  const token = String(req.headers['x-service-desk-device-token'] || '').trim();
+  if (!token || token.length > 256) return null;
+  return db.prepare('SELECT * FROM notification_devices WHERE token_hash=? AND active=1').get(notificationDeviceTokenHash(token)) || null;
+}
+function notificationItemsForDevice(device, requestedCursor) {
+  const cursor = Math.max(Number(device.initial_cursor) || 0, Number.isInteger(requestedCursor) && requestedCursor >= 0 ? requestedCursor : 0);
+  const roleClause = device.recipient_role === 'sales' ? "m.author_role IN ('service','admin')" : device.recipient_role === 'service' ? "m.author_role IN ('sales','admin')" : "m.author_role IN ('sales','service','admin')";
+  const rows = db.prepare(`SELECT m.id,m.case_id AS caseId,m.created_at AS createdAt,m.author_role AS authorRole FROM case_messages m WHERE m.id>? AND ${roleClause} ORDER BY m.id LIMIT 50`).all(cursor);
+  const nextCursor = rows.length ? rows[rows.length - 1].id : cursor;
+  const lastPolled = Date.parse(device.last_polled_at || '');
+  if (!Number.isFinite(lastPolled) || Date.now() - lastPolled >= 5 * 60 * 1000) db.prepare('UPDATE notification_devices SET last_polled_at=? WHERE id=?').run(nowIso(),device.id);
+  return { items:rows, nextCursor };
+}
+function lineWebhookTargetFile() {
+  return path.resolve(String(process.env.SERVICE_DESK_LINE_WEBHOOK_TARGET_FILE || path.join(DATA_DIR, 'line-webhook-target-id.txt')));
+}
+function persistedLineWebhookTarget() {
+  try {
+    const target = fs.readFileSync(lineWebhookTargetFile(), 'utf8').trim();
+    return target.length <= 256 ? target : '';
+  } catch {
+    return '';
+  }
+}
+function validLineWebhookSignature(rawBody, signature, secret) {
+  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('base64');
+  const providedBuffer = Buffer.from(String(signature || ''), 'utf8');
+  const expectedBuffer = Buffer.from(expected, 'utf8');
+  return providedBuffer.length === expectedBuffer.length && crypto.timingSafeEqual(providedBuffer, expectedBuffer);
+}
+function captureLineWebhookTarget(groupId) {
+  const target = String(groupId || '').trim();
+  if (!target || String(process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID || '').trim()) return;
+  const targetFile = lineWebhookTargetFile();
+  try {
+    if (!fs.existsSync(targetFile)) fs.writeFileSync(targetFile, `${target}\n`, { encoding: 'utf8', mode: 0o600 });
+    const savedTarget = fs.readFileSync(targetFile, 'utf8').trim();
+    if (savedTarget === target) process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID = savedTarget;
+  } catch {
+    // Do not expose or log a LINE target ID when protected local storage is unavailable.
+  }
+}
+function handleLineWebhook(req, res) {
+  const secret = String(process.env.SERVICE_DESK_LINE_CHANNEL_SECRET || '').trim();
+  if (!secret) return error(res, 503, 'LINE webhook 尚未設定。');
+  return readRawBody(req, LINE_WEBHOOK_MAX_BYTES).then(rawBody => {
+    if (!validLineWebhookSignature(rawBody, req.headers['x-line-signature'], secret)) return error(res, 401, 'LINE webhook 簽章無效。');
+    let payload;
+    try { payload = JSON.parse(rawBody.toString('utf8') || '{}'); } catch { return error(res, 400, 'LINE webhook JSON 無效。'); }
+    if (!Array.isArray(payload.events)) return error(res, 400, 'LINE webhook 缺少 events。');
+    for (const event of payload.events) {
+      if (!['join', 'memberJoined', 'message'].includes(event?.type)) continue;
+      if (event?.source?.type === 'group' && event.source.groupId) captureLineWebhookTarget(event.source.groupId);
+    }
+    return send(res, 200, { ok: true });
+  }).catch(e => error(res, 400, e.message));
+}
+function lineNotificationText(item, message) {
+  const roleLabel = { admin:'管理者', sales:'業務', service:'售服' }[message.authorRole] || '使用者';
+  if (message.type === 'case-created') return `🔔 售服有新案件\n案件：${item.id}\n${roleLabel}已建立案件，請查看系統。`;
+  return `🔔 售服有新留言\n案件：${item.id}\n${roleLabel}已留言，請查看系統。`;
+}
+async function sendLineNotification(item, message) {
+  const config = lineNotificationConfig();
+  if (!config) return { sent:false, reason:'not-configured' };
+  const response = await fetch(LINE_PUSH_ENDPOINT, {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', Authorization:`Bearer ${config.token}` },
+    body:JSON.stringify({ to:config.target, messages:[{ type:'text', text:lineNotificationText(item,message) }] })
+  });
+  if (!response.ok) throw new Error(`LINE 通知傳送失敗（${response.status}）。`);
+  return { sent:true };
+}
 function saveMessage(caseId, input, role, name) {
   if (!caseRecord(caseId)) throw new Error('找不到案件。');
   const content = String(input.content || '').trim();
@@ -669,7 +781,9 @@ function saveMessage(caseId, input, role, name) {
   const createdAt = nowIso();
   const messageId = Number(db.prepare('INSERT INTO case_messages(case_id,created_at,author_name,author_role,content) VALUES(?,?,?,?,?)').run(caseId,createdAt,authorName,role,content).lastInsertRowid);
   db.prepare('UPDATE cases SET updated=? WHERE id=?').run(createdAt,caseId);
-  return db.prepare('SELECT id,created_at AS createdAt,author_name AS authorName,author_role AS authorRole,content FROM case_messages WHERE id=?').get(messageId);
+  const message = db.prepare('SELECT id,created_at AS createdAt,author_name AS authorName,author_role AS authorRole,content FROM case_messages WHERE id=?').get(messageId);
+  void sendLineNotification(getCaseById(caseId),message).catch(error => console.error('LINE 通知失敗：',error.message));
+  return message;
 }
 function updateMessage(caseId, messageId, input, role, name) {
   const existing = db.prepare('SELECT * FROM case_messages WHERE id=? AND case_id=?').get(messageId,caseId);
@@ -703,6 +817,31 @@ function validateResponsibility(input, current = []) {
 function route(req, res) {
   const parsed = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = parsed.pathname;
+  if (req.method === 'POST' && pathname === '/line/webhook') return handleLineWebhook(req, res);
+  if (req.method === 'GET' && pathname === '/api/notification-devices/poll') {
+    const device = notificationDeviceFrom(req);
+    if (!device) return error(res,401,'通知裝置憑證無效或已停用。');
+    const requestedCursor = Number(parsed.searchParams.get('after') || 0);
+    return send(res,200,{ data:notificationItemsForDevice(device,requestedCursor) });
+  }
+  if (req.method === 'GET' && pathname === '/api/notification-devices') {
+    if (!requireSystemAdmin(req,res)) return;
+    return send(res,200,{ data:db.prepare('SELECT * FROM notification_devices ORDER BY created_at DESC').all().map(notificationDeviceJson) });
+  }
+  if (req.method === 'POST' && pathname === '/api/notification-devices') {
+    if (!requireSystemAdmin(req,res)) return;
+    return readBody(req).then(body => send(res,201,{ data:createNotificationDevice(body.data || body) })).catch(e => error(res,400,e.message));
+  }
+  const notificationDeviceMatch = pathname.match(/^\/api\/notification-devices\/([0-9a-f-]{36})$/i);
+  if (notificationDeviceMatch && req.method === 'PUT') {
+    if (!requireSystemAdmin(req,res)) return;
+    return readBody(req).then(body => {
+      const active = Boolean(body.active);
+      const result = db.prepare('UPDATE notification_devices SET active=? WHERE id=?').run(active ? 1 : 0,notificationDeviceMatch[1]);
+      if (!result.changes) return error(res,404,'找不到通知裝置。');
+      return send(res,200,{ data:notificationDeviceJson(db.prepare('SELECT * FROM notification_devices WHERE id=?').get(notificationDeviceMatch[1])) });
+    }).catch(e => error(res,400,e.message));
+  }
   if (req.method === 'GET' && pathname === '/api/health') return send(res, 200, { ok: true, service: 'service-desk', time: nowIso() });
   if (req.method === 'GET' && pathname === '/api/session') { const role = roleFrom(req); return send(res, 200, { authenticated: role !== 'guest', role, name:nameFrom(req) }); }
   if (req.method === 'GET' && pathname === '/api/login-names') {
@@ -761,7 +900,11 @@ function route(req, res) {
     if (body.revision && body.revision !== stateRevision()) return error(res,409,'資料已由其他人更新，請重新載入後再修改。');
     const input = body.data || body;
     assertSalesStateCaseScope(input,roleFrom(req),nameFrom(req));
+    const existingCaseIds = new Set(db.prepare('SELECT id FROM cases').all().map(row => row.id));
     const data = replaceState(input);
+    for (const item of data.cases) {
+      if (!existingCaseIds.has(item.id)) void sendLineNotification(item,{ type:'case-created', authorRole:roleFrom(req) }).catch(error => console.error('LINE 通知失敗：',error.message));
+    }
     return send(res,200,{ data, revision: stateRevision() });
   }).catch(e => error(res, 400, e.message)); }
   if (req.method === 'GET' && pathname === '/api/cases') return send(res, 200, { data: readState().cases });
@@ -770,7 +913,9 @@ function route(req, res) {
     return readBody(req).then(body => {
       const input = { ...(body.data || body) };
       if (roleFrom(req) === 'sales' && nameFrom(req) && !['管理者','業務','售服'].includes(nameFrom(req))) input.owner = nameFrom(req);
-      return send(res,201,{ data: createBusinessCase(input) });
+      const created = createBusinessCase(input);
+      void sendLineNotification(created,{ type:'case-created', authorRole:roleFrom(req) }).catch(error => console.error('LINE 通知失敗：',error.message));
+      return send(res,201,{ data: created });
     }).catch(e => error(res,400,e.message));
   }
   const caseActionMatch = pathname.match(/^\/api\/cases\/([^/]+)\/(edit|business|service|parts|categories|transition|responsibility|inquiries|messages)(?:\/(\d+))?$/);
@@ -942,4 +1087,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { db, server, route, readState, replaceState, normalizeState, scheduledBackupDate, runScheduledBackup };
+module.exports = { db, server, route, readState, replaceState, normalizeState, scheduledBackupDate, runScheduledBackup, sendLineNotification, validLineWebhookSignature, createNotificationDevice, notificationItemsForDevice };

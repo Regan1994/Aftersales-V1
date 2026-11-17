@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -245,6 +246,79 @@ test('shared case permissions, business administration, simplified workflow, exp
   assert.equal((await api('GET','/api/export/customers?ids=missing',undefined,sales)).status,400);
   assert.equal((await api('GET','/api/export/customers',undefined)).status,403);
   assert.equal((await api('DELETE',`/api/cases/${item.id}`,{},admin)).status,200);
+
+  const previousToken = process.env.SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN;
+  const previousTarget = process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID;
+  const previousFetch = global.fetch;
+  process.env.SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN = 'line-test-token';
+  process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID = 'Uline-test-target';
+  let lineRequest;
+  global.fetch = async (url, options) => { lineRequest = { url, options }; return { ok:true, status:200 }; };
+  try {
+    assert.deepEqual(await app.sendLineNotification({ id:item.id,customer:item.customer },{ authorRole:'service',authorName:'李售服',content:'已完成現場確認。' }),{ sent:true });
+    assert.equal(lineRequest.url,'https://api.line.me/v2/bot/message/push');
+    assert.equal(lineRequest.options.headers.Authorization,'Bearer line-test-token');
+    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔 售服有新留言\n案件：SV-20261021-001\n售服已留言，請查看系統。' }] });
+    assert.deepEqual(await app.sendLineNotification({ id:item.id,customer:item.customer },{ type:'case-created',authorRole:'sales' }),{ sent:true });
+    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔 售服有新案件\n案件：SV-20261021-001\n業務已建立案件，請查看系統。' }] });
+    const lineCreatedCase = await api('POST','/api/cases',{ ...item,id:'SV-20261021-998',description:'LINE 新建案件通知測試' },personalSales);
+    assert.equal(lineCreatedCase.status,201);
+    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔 售服有新案件\n案件：SV-20261021-998\n業務已建立案件，請查看系統。' }] });
+    const adminState = await api('GET','/api/state');
+    const adminCreatedCase = await api('PUT','/api/state',{ ...adminState.data.data,cases:[...adminState.data.data.cases,{ ...item,id:'SV-20261021-997',description:'管理者 LINE 新建案件通知測試' }],revision:adminState.data.revision },admin);
+    assert.equal(adminCreatedCase.status,200);
+    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔 售服有新案件\n案件：SV-20261021-997\n管理者已建立案件，請查看系統。' }] });
+  } finally {
+    global.fetch = previousFetch;
+    if (previousToken === undefined) delete process.env.SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN; else process.env.SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN = previousToken;
+    if (previousTarget === undefined) delete process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID; else process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID = previousTarget;
+  }
+
+  const previousSecret = process.env.SERVICE_DESK_LINE_CHANNEL_SECRET;
+  const previousCaptureFile = process.env.SERVICE_DESK_LINE_WEBHOOK_TARGET_FILE;
+  const webhookCaptureFile = path.join(testDir, 'line-webhook-target-id.txt');
+  process.env.SERVICE_DESK_LINE_CHANNEL_SECRET = 'line-webhook-test-secret';
+  process.env.SERVICE_DESK_LINE_WEBHOOK_TARGET_FILE = webhookCaptureFile;
+  delete process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID;
+  const webhookPayload = JSON.stringify({ events:[{ type:'join', source:{ type:'group', groupId:'Cline-test-group' } }] });
+  const webhookSignature = crypto.createHmac('sha256', process.env.SERVICE_DESK_LINE_CHANNEL_SECRET).update(webhookPayload).digest('base64');
+  try {
+    assert.equal((await api('POST','/line/webhook',JSON.parse(webhookPayload),'',{ 'x-line-signature':'invalid' })).status,401);
+    const webhookResponse = await api('POST','/line/webhook',JSON.parse(webhookPayload),'',{ 'x-line-signature':webhookSignature });
+    assert.equal(webhookResponse.status,200);
+    assert.deepEqual(webhookResponse.data,{ ok:true });
+    assert.equal(fs.readFileSync(webhookCaptureFile,'utf8').trim(),'Cline-test-group');
+    assert.equal(process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID,'Cline-test-group');
+  } finally {
+    if (previousSecret === undefined) delete process.env.SERVICE_DESK_LINE_CHANNEL_SECRET; else process.env.SERVICE_DESK_LINE_CHANNEL_SECRET = previousSecret;
+    if (previousCaptureFile === undefined) delete process.env.SERVICE_DESK_LINE_WEBHOOK_TARGET_FILE; else process.env.SERVICE_DESK_LINE_WEBHOOK_TARGET_FILE = previousCaptureFile;
+    if (previousTarget === undefined) delete process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID; else process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID = previousTarget;
+  }
+
+  const notificationDevice = await api('POST','/api/notification-devices',{ label:'售服測試電腦',recipientRole:'service' },admin);
+  assert.equal(notificationDevice.status,201);
+  assert.equal(notificationDevice.data.data.device.label,'售服測試電腦');
+  assert.ok(notificationDevice.data.data.token);
+  assert.equal((await api('GET','/api/notification-devices')).status,403);
+  const deviceList = await api('GET','/api/notification-devices',undefined,admin);
+  assert.equal(deviceList.status,200);
+  assert.equal(deviceList.data.data[0].label,'售服測試電腦');
+  const firstPoll = await api('GET','/api/notification-devices/poll','', '',{ 'x-service-desk-device-token':notificationDevice.data.data.token });
+  assert.equal(firstPoll.status,200);
+  assert.deepEqual(firstPoll.data.data.items,[]);
+  const notificationCaseId = 'SV-20261021-999';
+  assert.equal((await api('POST','/api/cases',{ ...item,id:notificationCaseId,description:'內網通知測試案件' },personalSales)).status,201);
+  const newSalesMessage = await api('POST',`/api/cases/${notificationCaseId}/messages`,{ content:'請售服再次確認。' },personalSales);
+  assert.equal(newSalesMessage.status,201);
+  const notified = await api('GET','/api/notification-devices/poll?after=0','', '',{ 'x-service-desk-device-token':notificationDevice.data.data.token });
+  assert.equal(notified.status,200);
+  assert.deepEqual(notified.data.data.items.map(entry=>({caseId:entry.caseId,authorRole:entry.authorRole})),[{ caseId:notificationCaseId,authorRole:'sales' }]);
+  assert.equal(Object.hasOwn(notified.data.data.items[0],'content'),false);
+  assert.equal((await api('GET','/api/notification-devices/poll?after=0','', '',{ 'x-service-desk-device-token':'wrong-token' })).status,401);
+  const stoppedDevice = await api('PUT',`/api/notification-devices/${notificationDevice.data.data.device.id}`,{ active:false },admin);
+  assert.equal(stoppedDevice.status,200);
+  assert.equal(stoppedDevice.data.data.active,false);
+  assert.equal((await api('GET','/api/notification-devices/poll?after=0','', '',{ 'x-service-desk-device-token':notificationDevice.data.data.token })).status,401);
 
   assert.equal(app.scheduledBackupDate(new Date(2026,9,21,21,0)),'2026-10-20');
   assert.equal(app.scheduledBackupDate(new Date(2026,9,21,22,0)),'2026-10-21');
