@@ -237,6 +237,11 @@ test('shared case permissions, business administration, simplified workflow, exp
     assert.equal(response.status,200);
     assert.match(response.headers.get('content-type'),/spreadsheetml/);
     assert.equal(response.data.subarray(0,2).toString(),'PK');
+    assert.equal(response.data.readUInt16LE(6),0x0800);
+    const endOfCentralDirectory = response.data.length - 22;
+    const centralDirectoryOffset = response.data.readUInt32LE(endOfCentralDirectory + 16);
+    assert.equal(response.data.readUInt32LE(centralDirectoryOffset),0x02014b50);
+    assert.equal(response.data.readUInt16LE(centralDirectoryOffset + 8),0x0800);
     const sheet = zipEntries(response.data).get('xl/worksheets/sheet1.xml');
     assert.ok(sheet);
     if (kind==='customers') assert.match(sheet,/customer@example.com/);

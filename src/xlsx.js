@@ -14,6 +14,7 @@ function crc32(buffer) {
 }
 
 function zip(files) {
+  const UTF8_FILENAME_FLAG = 0x0800;
   const records = [];
   const chunks = [];
   let offset = 0;
@@ -25,7 +26,7 @@ function zip(files) {
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(8, 6); // UTF-8 filenames
+    local.writeUInt16LE(UTF8_FILENAME_FLAG, 6);
     local.writeUInt16LE(8, 8); // DEFLATE
     local.writeUInt32LE(checksum, 14);
     local.writeUInt32LE(compressed.length, 18);
@@ -36,7 +37,7 @@ function zip(files) {
     central.writeUInt32LE(0x02014b50, 0);
     central.writeUInt16LE(20, 4);
     central.writeUInt16LE(20, 6);
-    central.writeUInt16LE(8, 8);
+    central.writeUInt16LE(UTF8_FILENAME_FLAG, 8);
     central.writeUInt16LE(8, 10);
     central.writeUInt32LE(checksum, 16);
     central.writeUInt32LE(compressed.length, 20);
