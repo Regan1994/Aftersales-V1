@@ -22,9 +22,9 @@ const BACKUP_RETENTION = 30;
 const BACKUP_CHECK_MS = 60 * 1000;
 const LINE_PUSH_ENDPOINT = 'https://api.line.me/v2/bot/message/push';
 const LINE_WEBHOOK_MAX_BYTES = 1024 * 1024;
-const CASE_STATUS_VALUES = new Set(['new', 'processing', 'closed', 'void']);
+const CASE_STATUS_VALUES = new Set(['processing', 'closed']);
 const LEGACY_CASE_STATUS_MAP = {
-  waitingCustomer: 'processing', waiting: 'processing', pending: 'processing',
+  new: 'processing', void: 'closed', waitingCustomer: 'processing', waiting: 'processing', pending: 'processing',
   returned_to_business: 'processing', returned_to_service: 'processing'
 };
 
@@ -51,7 +51,8 @@ db.exec(`
     report_date TEXT NOT NULL DEFAULT '',
     service_date TEXT NOT NULL DEFAULT '',
     owner TEXT NOT NULL DEFAULT '',
-    status TEXT NOT NULL DEFAULT 'new',
+    assigned_to TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'processing',
     pending_action TEXT NOT NULL DEFAULT '',
     description TEXT NOT NULL DEFAULT '',
     handling TEXT NOT NULL DEFAULT '',
@@ -98,17 +99,6 @@ db.exec(`
     password_hash TEXT NOT NULL,
     updated_at TEXT NOT NULL
   );
-  CREATE TABLE IF NOT EXISTS notification_devices (
-    id TEXT PRIMARY KEY,
-    label TEXT NOT NULL,
-    recipient_role TEXT NOT NULL,
-    token_hash TEXT NOT NULL UNIQUE,
-    initial_cursor INTEGER NOT NULL DEFAULT 0,
-    active INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL,
-    last_polled_at TEXT NOT NULL DEFAULT ''
-  );
-  CREATE INDEX IF NOT EXISTS notification_devices_active_idx ON notification_devices(active);
   CREATE TABLE IF NOT EXISTS responsibility_departments (
     name TEXT PRIMARY KEY,
     active INTEGER NOT NULL DEFAULT 1
@@ -193,9 +183,11 @@ db.exec('CREATE INDEX IF NOT EXISTS idx_case_attachments_message_id ON case_atta
 const currentHandlerWasMissing = !db.prepare('PRAGMA table_info(cases)').all().some(column => column.name === 'current_handler');
 addColumn('cases', 'current_handler', "TEXT NOT NULL DEFAULT 'sales'");
 addColumn('cases', 'pending_action', "TEXT NOT NULL DEFAULT ''");
+addColumn('cases', 'assigned_to', "TEXT NOT NULL DEFAULT ''");
 addColumn('customers', 'email', "TEXT NOT NULL DEFAULT ''");
 const staffRolesWereMissing = !db.prepare('PRAGMA table_info(staff)').all().some(column => column.name === 'role');
 addColumn('staff', 'role', "TEXT NOT NULL DEFAULT 'service'");
+addColumn('staff', 'sales_scope', "TEXT NOT NULL DEFAULT 'domestic'");
 const staffOrderWasMissing = !db.prepare('PRAGMA table_info(staff)').all().some(column => column.name === 'sort_order');
 addColumn('staff', 'sort_order', 'INTEGER NOT NULL DEFAULT 0');
 addColumn('case_inquiries', 'created_by_role', "TEXT NOT NULL DEFAULT 'admin'");
@@ -205,6 +197,7 @@ if (currentHandlerWasMissing) {
 }
 db.exec("UPDATE cases SET status = CASE status WHEN 'waitingCustomer' THEN 'processing' WHEN 'waiting' THEN 'processing' WHEN 'pending' THEN 'processing' WHEN 'returned_to_business' THEN 'processing' WHEN 'returned_to_service' THEN 'processing' ELSE status END WHERE status IN ('waitingCustomer','waiting','pending','returned_to_business','returned_to_service')");
 db.exec("UPDATE cases SET pending_action = CASE WHEN status IN ('closed','void') THEN 'none' WHEN current_handler = 'service' THEN 'service' ELSE 'sales' END WHERE TRIM(pending_action) = ''");
+db.exec("UPDATE cases SET assigned_to = owner WHERE TRIM(assigned_to) = ''");
 
 db.prepare('INSERT OR IGNORE INTO category_groups(name, protected) VALUES(?, 1)').run('待確認');
 for (const row of db.prepare('SELECT DISTINCT group_name AS name FROM categories WHERE TRIM(group_name) <> \'\'').all()) {
@@ -234,16 +227,17 @@ function nowIso() { return new Date().toISOString(); }
 function json(value) { return JSON.stringify(value); }
 function clone(value) { return JSON.parse(JSON.stringify(value)); }
 function jsonArray(value) { try { const result = JSON.parse(value); return Array.isArray(result) ? result : []; } catch { return []; } }
-function normalizeCaseStatus(value) { const status = String(value || 'new'); return CASE_STATUS_VALUES.has(status) ? status : LEGACY_CASE_STATUS_MAP[status] || 'new'; }
-function defaultCurrentHandler(status) { return normalizeCaseStatus(status) === 'new' ? 'sales' : 'service'; }
+function normalizeCaseStatus(value) { const status = String(value || 'processing'); return CASE_STATUS_VALUES.has(status) ? status : LEGACY_CASE_STATUS_MAP[status] || 'processing'; }
+function defaultCurrentHandler() { return 'service'; }
 function normalizeCurrentHandler(value, status) { return value === 'sales' || value === 'service' ? value : defaultCurrentHandler(status); }
 function normalizePendingAction(value, status, currentHandler) {
   const normalizedStatus = normalizeCaseStatus(status);
-  if (['closed','void'].includes(normalizedStatus)) return 'none';
+  if (normalizedStatus === 'closed') return 'none';
   return value === 'sales' || value === 'service' ? value : normalizeCurrentHandler(currentHandler, normalizedStatus);
 }
 function setting(key) { return db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value || null; }
 function setSetting(key, value) { db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key, value); }
+function adminDisplayName() { return String(setting('admin_display_name') || '管理者').trim() || '管理者'; }
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
   return `${salt}:${crypto.scryptSync(password, salt, 64).toString('hex')}`;
 }
@@ -253,6 +247,7 @@ function verifyPassword(password, encoded) {
   const actual = crypto.scryptSync(password, salt, 64).toString('hex');
   return expected.length === actual.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(actual));
 }
+function isEightDigitPassword(password) { return /^\d{8}$/.test(String(password || '')); }
 function ensureAdminPassword() {
   if (setting('admin_password_hash')) return;
   const password = process.env.SERVICE_DESK_ADMIN_PASSWORD;
@@ -276,7 +271,7 @@ function readState() {
     id: row.id, customer: row.customer, machine: row.machine, contact: row.contact, phone: row.phone, email: row.email,
     address: row.address, warranty: row.warranty, orderNumber: row.order_number, manufacturedDate: row.manufactured_date,
     improvementUnit: row.improvement_unit, reportDate: row.report_date, serviceDate: row.service_date,
-    owner: row.owner, status: normalizeCaseStatus(row.status), currentHandler: normalizeCurrentHandler(row.current_handler, row.status), pendingAction: normalizePendingAction(row.pending_action, row.status, row.current_handler), description: row.description, handling: row.handling, returnReason: row.return_reason,
+    owner: row.owner, assignedTo: row.assigned_to || row.owner, status: normalizeCaseStatus(row.status), currentHandler: normalizeCurrentHandler(row.current_handler, row.status), pendingAction: normalizePendingAction(row.pending_action, row.status, row.current_handler), description: row.description, handling: row.handling, returnReason: row.return_reason,
     responsibility: jsonArray(row.responsibility), isTest: Boolean(row.is_test), updated: row.updated,
     categories: db.prepare('SELECT category_name FROM case_categories WHERE case_id = ? ORDER BY category_name').all(row.id).map(item => item.category_name),
     parts: db.prepare('SELECT sku,name,method,quantity,state FROM case_parts WHERE case_id = ? ORDER BY id').all(row.id),
@@ -290,7 +285,7 @@ function readState() {
     parts: db.prepare('SELECT sku,name,method,note,active FROM parts ORDER BY sku').all().map(row => ({ ...row, active: Boolean(row.active) })),
     customers: db.prepare('SELECT name,contact,phone,email,address FROM customers ORDER BY name').all(),
     machines: db.prepare('SELECT name,note FROM machines ORDER BY name').all(),
-    staff: db.prepare('SELECT staff.name,staff.role,staff.active,staff.sort_order AS sortOrder,EXISTS(SELECT 1 FROM staff_accounts WHERE staff_name=staff.name) AS login_enabled FROM staff ORDER BY staff.sort_order,name').all().map(row => ({ name:row.name, role:row.role, active:Boolean(row.active), sortOrder:row.sortOrder, loginEnabled:Boolean(row.login_enabled) })),
+    staff: db.prepare('SELECT staff.name,staff.role,staff.sales_scope AS salesScope,staff.active,staff.sort_order AS sortOrder,EXISTS(SELECT 1 FROM staff_accounts WHERE staff_name=staff.name) AS login_enabled FROM staff ORDER BY staff.sort_order,name').all().map(row => ({ name:row.name, role:row.role, salesScope:row.salesScope === 'foreign' ? 'foreign' : 'domestic', active:Boolean(row.active), sortOrder:row.sortOrder, loginEnabled:Boolean(row.login_enabled) })),
     warrantyCards: db.prepare('SELECT number,customer,machine FROM warranty_cards ORDER BY customer,number').all(),
     responsibilityDepartments: db.prepare('SELECT name,active FROM responsibility_departments ORDER BY name').all().map(row => ({ ...row, active: Boolean(row.active) })),
     responsibilityReasons: db.prepare('SELECT department,name,active FROM responsibility_reasons ORDER BY department,name').all().map(row => ({ ...row, active: Boolean(row.active) }))
@@ -306,7 +301,7 @@ function normalizeState(input) {
       id: String(item.id || '').trim(), customer: String(item.customer || '').trim(), machine: String(item.machine || '').trim(),
       contact: String(item.contact || ''), phone: String(item.phone || ''), email: String(item.email || ''), address: String(item.address || ''), warranty: String(item.warranty || '').trim(),
       orderNumber: String(item.orderNumber || '').trim(), manufacturedDate: String(item.manufacturedDate || ''), improvementUnit: String(item.improvementUnit || '').trim(),
-      reportDate: String(item.reportDate || ''), serviceDate: String(item.serviceDate || ''), owner: String(item.owner || ''), status: normalizeCaseStatus(item.status), currentHandler: normalizeCurrentHandler(item.currentHandler, item.status), pendingAction: normalizePendingAction(item.pendingAction, item.status, item.currentHandler),
+      reportDate: String(item.reportDate || ''), serviceDate: String(item.serviceDate || ''), owner: String(item.owner || ''), assignedTo: String(item.assignedTo || item.owner || ''), status: normalizeCaseStatus(item.status), currentHandler: normalizeCurrentHandler(item.currentHandler, item.status), pendingAction: normalizePendingAction(item.pendingAction, item.status, item.currentHandler),
       description: String(item.description || ''), handling: String(item.handling || ''), returnReason: String(item.returnReason || ''), responsibility: Array.isArray(item.responsibility) ? item.responsibility.map(entry => ({ department: String(entry.department || '').trim(), reasons: Array.isArray(entry.reasons) ? entry.reasons.map(String).filter(Boolean) : [] })).filter(entry => entry.department) : [], isTest: Boolean(item.isTest), updated: String(item.updated || nowIso()),
       categories: Array.isArray(item.categories) ? item.categories.map(String).filter(Boolean) : [],
       parts: Array.isArray(item.parts) ? item.parts.map(part => ({ sku: String(part.sku || ''), name: String(part.name || ''), method: String(part.method || ''), quantity: Math.max(1, Number(part.quantity) || 1), state: String(part.state || '待處理') })).filter(part => part.sku || part.name) : [],
@@ -318,9 +313,9 @@ function normalizeState(input) {
   const groups = (Array.isArray(input.groups) ? input.groups : []).map(item => ({ name: String(item.name || '').trim(), protected: Boolean(item.protected) })).filter(item => item.name);
   for (const name of groupNames) if (!groups.some(item => item.name === name)) groups.push({ name, protected: name === '待確認' });
   if (!groups.some(item => item.name === '待確認')) groups.push({ name: '待確認', protected: true });
-  const owners = new Set(cases.map(item => item.owner).filter(Boolean));
-  const staff = (Array.isArray(input.staff) ? input.staff : []).map((item, index) => ({ name: String(item.name || '').trim(), role: ['admin','sales','service'].includes(item.role) ? item.role : (!item.role && owners.has(item.name) ? 'sales' : 'service'), active: item.active !== false, sortOrder:index + 1 })).filter(item => item.name);
-  for (const owner of owners) if (!staff.some(item => item.name === owner)) staff.push({ name: owner, role: 'sales', active: true, sortOrder:staff.length + 1 });
+  const owners = new Set(cases.flatMap(item => [item.owner,item.assignedTo]).filter(Boolean));
+  const staff = (Array.isArray(input.staff) ? input.staff : []).map((item, index) => ({ name: String(item.name || '').trim(), role: ['admin','sales','service'].includes(item.role) ? item.role : (!item.role && owners.has(item.name) ? 'sales' : 'service'), salesScope: item.salesScope === 'foreign' ? 'foreign' : 'domestic', active: item.active !== false, sortOrder:index + 1 })).filter(item => item.name);
+  for (const owner of owners) if (!staff.some(item => item.name === owner)) staff.push({ name: owner, role: 'sales', salesScope: 'domestic', active: true, sortOrder:staff.length + 1 });
   const warrantyCards = (Array.isArray(input.warrantyCards) ? input.warrantyCards : []).map(item => ({ number: String(item.number || '').trim(), customer: String(item.customer || '').trim(), machine: String(item.machine || '').trim() })).filter(item => item.number && item.customer && item.machine);
   const warrantyByNumber = new Map();
   for (const card of [...warrantyCards, ...cases.filter(item => item.warranty).map(item => ({ number: item.warranty.trim(), customer: item.customer, machine: item.machine }))]) {
@@ -351,13 +346,13 @@ function replaceState(input) {
   tx.run();
   try {
     db.exec('DELETE FROM case_attachments; DELETE FROM case_categories; DELETE FROM case_parts; DELETE FROM case_inquiries; DELETE FROM case_messages; DELETE FROM cases; DELETE FROM categories; DELETE FROM category_groups; DELETE FROM parts; DELETE FROM customers; DELETE FROM machines; DELETE FROM staff_accounts; DELETE FROM staff; DELETE FROM warranty_cards; DELETE FROM responsibility_reasons; DELETE FROM responsibility_departments;');
-    const insertCase = db.prepare('INSERT INTO cases(id,customer,machine,contact,phone,email,address,warranty,order_number,manufactured_date,improvement_unit,report_date,service_date,owner,status,current_handler,pending_action,description,handling,return_reason,responsibility,is_test,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+    const insertCase = db.prepare('INSERT INTO cases(id,customer,machine,contact,phone,email,address,warranty,order_number,manufactured_date,improvement_unit,report_date,service_date,owner,assigned_to,status,current_handler,pending_action,description,handling,return_reason,responsibility,is_test,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
     const insertCategoryLink = db.prepare('INSERT INTO case_categories(case_id,category_name) VALUES(?,?)');
     const insertPartLink = db.prepare('INSERT INTO case_parts(case_id,sku,name,method,quantity,state) VALUES(?,?,?,?,?,?)');
     const insertInquiry = db.prepare('INSERT INTO case_inquiries(id,case_id,asked_at,asker,respondent,question,answer,created_by_role) VALUES(?,?,?,?,?,?,?,?)');
     const insertMessage = db.prepare('INSERT INTO case_messages(id,case_id,created_at,author_name,author_role,content) VALUES(?,?,?,?,?,?)');
     for (const item of state.cases) {
-      insertCase.run(item.id,item.customer,item.machine,item.contact,item.phone,item.email,item.address,item.warranty,item.orderNumber,item.manufacturedDate,item.improvementUnit,item.reportDate,item.serviceDate,item.owner,item.status,item.currentHandler,item.pendingAction,item.description,item.handling,item.returnReason,json(item.responsibility),item.isTest ? 1 : 0,item.updated);
+      insertCase.run(item.id,item.customer,item.machine,item.contact,item.phone,item.email,item.address,item.warranty,item.orderNumber,item.manufacturedDate,item.improvementUnit,item.reportDate,item.serviceDate,item.owner,item.assignedTo,item.status,item.currentHandler,item.pendingAction,item.description,item.handling,item.returnReason,json(item.responsibility),item.isTest ? 1 : 0,item.updated);
       for (const category of item.categories) insertCategoryLink.run(item.id, category);
       for (const part of item.parts) insertPartLink.run(item.id,part.sku,part.name,part.method,part.quantity,part.state);
       for (const inquiry of item.inquiries) insertInquiry.run(inquiry.id,item.id,inquiry.askedAt,inquiry.asker,inquiry.respondent,inquiry.question,inquiry.answer,inquiry.createdByRole);
@@ -377,8 +372,8 @@ function replaceState(input) {
     for (const item of state.customers) insertCustomer.run(item.name,item.contact,item.phone,item.email,item.address);
     const insertMachine = db.prepare('INSERT INTO machines(name,note) VALUES(?,?)');
     for (const item of state.machines) insertMachine.run(item.name,item.note);
-    const insertStaff = db.prepare('INSERT INTO staff(name,role,active,sort_order) VALUES(?,?,?,?)');
-    for (const item of state.staff) insertStaff.run(item.name,item.role,item.active ? 1 : 0,item.sortOrder);
+    const insertStaff = db.prepare('INSERT INTO staff(name,role,sales_scope,active,sort_order) VALUES(?,?,?,?,?)');
+    for (const item of state.staff) insertStaff.run(item.name,item.role,item.salesScope,item.active ? 1 : 0,item.sortOrder);
     const insertStaffAccount = db.prepare('INSERT INTO staff_accounts(staff_name,password_hash,updated_at) VALUES(?,?,?)');
     for (const account of existingStaffAccounts) if (state.staff.some(item => item.name === account.staff_name)) insertStaffAccount.run(account.staff_name,account.password_hash,account.updated_at);
     const insertWarranty = db.prepare('INSERT INTO warranty_cards(number,customer,machine) VALUES(?,?,?)');
@@ -427,7 +422,7 @@ function sessionFrom(req) {
   const token = parseCookies(req).service_desk_session;
   const session = token && sessions.get(token);
   if (!session || session.expiresAt <= Date.now()) return null;
-  if (!['管理者','業務','售服'].includes(session.name) && !db.prepare('SELECT 1 FROM staff JOIN staff_accounts ON staff_accounts.staff_name=staff.name WHERE staff.name=? AND staff.active=1').get(session.name)) {
+  if (![adminDisplayName(),'業務','售服'].includes(session.name) && !db.prepare('SELECT 1 FROM staff JOIN staff_accounts ON staff_accounts.staff_name=staff.name WHERE staff.name=? AND staff.active=1').get(session.name)) {
     sessions.delete(token);
     return null;
   }
@@ -494,7 +489,7 @@ function validateSalesOwner(item, currentOwner = '') {
   if (!item.owner || item.owner !== currentOwner && !db.prepare('SELECT 1 FROM staff WHERE name=? AND active=1').get(item.owner)) throw new Error('請選擇啟用中的人員作為提案者。');
 }
 function assertSalesOwnsCase(current, role, name) {
-  if (!current || role !== 'sales' || current.owner === String(name || '').trim()) return;
+  if (!current || role !== 'sales' || (current.assigned_to || current.owner) === String(name || '').trim()) return;
   const denied = new Error('只能修改自己負責的案件。'); denied.status = 403; throw denied;
 }
 function assertSalesStateCaseScope(input, role, name) {
@@ -564,13 +559,13 @@ function protectCustomerData(input, current, role) {
   return { ...input, ...Object.fromEntries(customerDataFields.map(field => [field, current[field]])) };
 }
 function createBusinessCase(input) {
-  const item = caseDraft({ ...input, status: 'new' });
+  const item = caseDraft({ ...input, assignedTo: input.owner, status: 'processing' });
   if (caseRecord(item.id)) throw new Error('案件編號已存在，請重新建立。');
   transaction(() => {
     syncCaseMasters(item);
-    db.prepare('INSERT INTO cases(id,customer,machine,description,updated,status) VALUES(?,?,?,?,?,\'new\')').run(item.id,item.customer,item.machine,item.description,nowIso());
+    db.prepare('INSERT INTO cases(id,customer,machine,description,updated,status,assigned_to) VALUES(?,?,?,?,?,?,?)').run(item.id,item.customer,item.machine,item.description,nowIso(),'processing',item.assignedTo);
     saveBusinessFields(item);
-    saveServiceFields(item.id,{ ...item,currentHandler:'service',pendingAction:'service' },'new','service','service');
+    saveServiceFields(item.id,{ ...item,currentHandler:'service',pendingAction:'service' },'processing','service','service');
   });
   return caseJson(item.id);
 }
@@ -634,12 +629,11 @@ function updateSharedCase(id, input, role = 'admin', name = '') {
   return caseJson(id);
 }
 const transitions = {
-  submit: { from: ['new','processing'], to: 'processing', handler: 'service', pendingAction: 'service' },
-  return_to_business: { from: ['new','processing'], to: 'processing', handler: 'sales', pendingAction: 'sales' },
+  submit: { from: ['processing'], to: 'processing', handler: 'service', pendingAction: 'service' },
+  return_to_business: { from: ['processing'], to: 'processing', handler: 'sales', pendingAction: 'sales' },
   send_for_confirmation: { from: ['processing'], to: 'processing', handler: 'sales', pendingAction: 'sales' },
-  close: { from: ['new','processing'], to: 'closed', handler: 'sales', pendingAction: 'none' },
+  close: { from: ['processing'], to: 'closed', handler: 'sales', pendingAction: 'none' },
   return_to_service: { from: ['processing'], to: 'processing', handler: 'service', pendingAction: 'service' },
-  void: { from: ['new','processing'], to: 'void', handler: 'sales', pendingAction: 'none' }
 };
 function transitionCase(id, action, role, reason = '', handling = '', name = '') {
   const current = caseRecord(id);
@@ -677,40 +671,6 @@ function lineNotificationConfig() {
   const token = String(process.env.SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN || '').trim();
   const target = String(process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID || '').trim() || persistedLineWebhookTarget();
   return token && target ? { token, target } : null;
-}
-function notificationDeviceTokenHash(token) { return crypto.createHash('sha256').update(String(token || '')).digest('hex'); }
-function notificationDeviceJson(row) {
-  return { id:row.id, label:row.label, recipientRole:row.recipient_role, active:Boolean(row.active), createdAt:row.created_at, lastPolledAt:row.last_polled_at || '' };
-}
-function notificationDeviceRole(value) {
-  const role = String(value || '').trim();
-  if (!['sales','service','admin'].includes(role)) throw new Error('通知裝置角色無效。');
-  return role;
-}
-function createNotificationDevice(input) {
-  const label = String(input?.label || '').trim();
-  if (!label || label.length > 80) throw new Error('請輸入 1 到 80 個字元的通知裝置名稱。');
-  const recipientRole = notificationDeviceRole(input?.recipientRole);
-  const id = crypto.randomUUID();
-  const token = crypto.randomBytes(32).toString('base64url');
-  const initialCursor = Number(db.prepare('SELECT COALESCE(MAX(id),0) AS value FROM case_messages').get().value || 0);
-  const createdAt = nowIso();
-  db.prepare('INSERT INTO notification_devices(id,label,recipient_role,token_hash,initial_cursor,active,created_at) VALUES(?,?,?,?,?,1,?)').run(id,label,recipientRole,notificationDeviceTokenHash(token),initialCursor,createdAt);
-  return { device:notificationDeviceJson(db.prepare('SELECT * FROM notification_devices WHERE id=?').get(id)), token };
-}
-function notificationDeviceFrom(req) {
-  const token = String(req.headers['x-service-desk-device-token'] || '').trim();
-  if (!token || token.length > 256) return null;
-  return db.prepare('SELECT * FROM notification_devices WHERE token_hash=? AND active=1').get(notificationDeviceTokenHash(token)) || null;
-}
-function notificationItemsForDevice(device, requestedCursor) {
-  const cursor = Math.max(Number(device.initial_cursor) || 0, Number.isInteger(requestedCursor) && requestedCursor >= 0 ? requestedCursor : 0);
-  const roleClause = device.recipient_role === 'sales' ? "m.author_role IN ('service','admin')" : device.recipient_role === 'service' ? "m.author_role IN ('sales','admin')" : "m.author_role IN ('sales','service','admin')";
-  const rows = db.prepare(`SELECT m.id,m.case_id AS caseId,m.created_at AS createdAt,m.author_role AS authorRole FROM case_messages m WHERE m.id>? AND ${roleClause} ORDER BY m.id LIMIT 50`).all(cursor);
-  const nextCursor = rows.length ? rows[rows.length - 1].id : cursor;
-  const lastPolled = Date.parse(device.last_polled_at || '');
-  if (!Number.isFinite(lastPolled) || Date.now() - lastPolled >= 5 * 60 * 1000) db.prepare('UPDATE notification_devices SET last_polled_at=? WHERE id=?').run(nowIso(),device.id);
-  return { items:rows, nextCursor };
 }
 function lineWebhookTargetFile() {
   return path.resolve(String(process.env.SERVICE_DESK_LINE_WEBHOOK_TARGET_FILE || path.join(DATA_DIR, 'line-webhook-target-id.txt')));
@@ -758,8 +718,9 @@ function handleLineWebhook(req, res) {
 }
 function lineNotificationText(item, message) {
   const roleLabel = { admin:'管理者', sales:'業務', service:'售服' }[message.authorRole] || '使用者';
-  if (message.type === 'case-created') return `🔔 售服有新案件\n案件：${item.id}\n${roleLabel}已建立案件，請查看系統。`;
-  return `🔔 售服有新留言\n案件：${item.id}\n${roleLabel}已留言，請查看系統。`;
+  if (message.type === 'case-created') return `🔔「${roleLabel}」已建立案件🔔\n案件：${item.id}\n請查看系統。`;
+  if (message.type === 'case-manual-notification') return `💬「${roleLabel}」有留言💬\n案件：${item.id}\n請查看系統。`;
+  return `💬「${roleLabel}」已回覆案件💬\n案件：${item.id}\n請查看系統。`;
 }
 async function sendLineNotification(item, message) {
   const config = lineNotificationConfig();
@@ -777,13 +738,11 @@ function saveMessage(caseId, input, role, name) {
   const content = String(input.content || '').trim();
   if (!content) throw new Error('請輸入留言內容。');
   if (content.length > 5000) throw new Error('留言最多 5000 個字元。');
-  const authorName = String(name || '').trim() || ({ admin:'管理者', sales:'業務', service:'售服' }[role] || '使用者');
+  const authorName = String(name || '').trim() || (role === 'admin' ? adminDisplayName() : ({ sales:'業務', service:'售服' }[role] || '使用者'));
   const createdAt = nowIso();
   const messageId = Number(db.prepare('INSERT INTO case_messages(case_id,created_at,author_name,author_role,content) VALUES(?,?,?,?,?)').run(caseId,createdAt,authorName,role,content).lastInsertRowid);
   db.prepare('UPDATE cases SET updated=? WHERE id=?').run(createdAt,caseId);
-  const message = db.prepare('SELECT id,created_at AS createdAt,author_name AS authorName,author_role AS authorRole,content FROM case_messages WHERE id=?').get(messageId);
-  void sendLineNotification(getCaseById(caseId),message).catch(error => console.error('LINE 通知失敗：',error.message));
-  return message;
+  return db.prepare('SELECT id,created_at AS createdAt,author_name AS authorName,author_role AS authorRole,content FROM case_messages WHERE id=?').get(messageId);
 }
 function updateMessage(caseId, messageId, input, role, name) {
   const existing = db.prepare('SELECT * FROM case_messages WHERE id=? AND case_id=?').get(messageId,caseId);
@@ -818,35 +777,24 @@ function route(req, res) {
   const parsed = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = parsed.pathname;
   if (req.method === 'POST' && pathname === '/line/webhook') return handleLineWebhook(req, res);
-  if (req.method === 'GET' && pathname === '/api/notification-devices/poll') {
-    const device = notificationDeviceFrom(req);
-    if (!device) return error(res,401,'通知裝置憑證無效或已停用。');
-    const requestedCursor = Number(parsed.searchParams.get('after') || 0);
-    return send(res,200,{ data:notificationItemsForDevice(device,requestedCursor) });
-  }
-  if (req.method === 'GET' && pathname === '/api/notification-devices') {
-    if (!requireSystemAdmin(req,res)) return;
-    return send(res,200,{ data:db.prepare('SELECT * FROM notification_devices ORDER BY created_at DESC').all().map(notificationDeviceJson) });
-  }
-  if (req.method === 'POST' && pathname === '/api/notification-devices') {
-    if (!requireSystemAdmin(req,res)) return;
-    return readBody(req).then(body => send(res,201,{ data:createNotificationDevice(body.data || body) })).catch(e => error(res,400,e.message));
-  }
-  const notificationDeviceMatch = pathname.match(/^\/api\/notification-devices\/([0-9a-f-]{36})$/i);
-  if (notificationDeviceMatch && req.method === 'PUT') {
-    if (!requireSystemAdmin(req,res)) return;
-    return readBody(req).then(body => {
-      const active = Boolean(body.active);
-      const result = db.prepare('UPDATE notification_devices SET active=? WHERE id=?').run(active ? 1 : 0,notificationDeviceMatch[1]);
-      if (!result.changes) return error(res,404,'找不到通知裝置。');
-      return send(res,200,{ data:notificationDeviceJson(db.prepare('SELECT * FROM notification_devices WHERE id=?').get(notificationDeviceMatch[1])) });
-    }).catch(e => error(res,400,e.message));
-  }
   if (req.method === 'GET' && pathname === '/api/health') return send(res, 200, { ok: true, service: 'service-desk', time: nowIso() });
   if (req.method === 'GET' && pathname === '/api/session') { const role = roleFrom(req); return send(res, 200, { authenticated: role !== 'guest', role, name:nameFrom(req) }); }
+  if (req.method === 'GET' && pathname === '/api/admin-profile') { if (!requireSystemAdmin(req,res)) return; return send(res,200,{ data:{ name:adminDisplayName() } }); }
+  if (req.method === 'PUT' && pathname === '/api/admin-profile') {
+    if (!requireSystemAdmin(req,res)) return;
+    return readBody(req).then(body => {
+      const name = String(body.name || '').trim();
+      if (!name || name.length > 80) return error(res,400,'系統管理者名稱需為 1 到 80 個字元。');
+      if (db.prepare('SELECT 1 FROM staff WHERE name=?').get(name)) return error(res,400,'此名稱已由其他人員使用，請改用不同名稱。');
+      const previousName = adminDisplayName();
+      setSetting('admin_display_name',name);
+      for (const session of sessions.values()) if (session.role === 'admin' && session.name === previousName) session.name = name;
+      return send(res,200,{ data:{ name } });
+    }).catch(e => error(res,400,e.message));
+  }
   if (req.method === 'GET' && pathname === '/api/login-names') {
-    const people = db.prepare('SELECT staff.name,staff.role FROM staff JOIN staff_accounts ON staff_accounts.staff_name=staff.name WHERE staff.active=1 ORDER BY staff.sort_order,name').all();
-    return send(res, 200, { data:[{name:'管理者',role:'admin',bootstrap:true}, ...people] });
+    const people = db.prepare('SELECT staff.name,staff.role,staff.sales_scope AS salesScope FROM staff JOIN staff_accounts ON staff_accounts.staff_name=staff.name WHERE staff.active=1 ORDER BY staff.sort_order,name').all();
+    return send(res, 200, { data:[{name:adminDisplayName(),role:'admin',salesScope:'domestic',bootstrap:true}, ...people] });
   }
   if (req.method === 'POST' && pathname === '/api/login') return readBody(req).then(body => {
     const address = req.socket.remoteAddress || 'unknown'; const attempt = failedLogins.get(address) || { count: 0, blockedUntil: 0 };
@@ -854,9 +802,9 @@ function route(req, res) {
     const password = String(body.password || '');
     const loginName = String(body.name || '').trim();
     let role = ['admin','sales','service'].includes(body.role) ? body.role : 'admin';
-    let name = role === 'admin' ? '管理者' : role === 'sales' ? '業務' : '售服';
+    let name = role === 'admin' ? adminDisplayName() : role === 'sales' ? '業務' : '售服';
     let passwordHash = setting(`${role}_password_hash`);
-    if (loginName && loginName !== '管理者') {
+    if (loginName && loginName !== adminDisplayName()) {
       const account = db.prepare('SELECT staff.name,staff.role,staff_accounts.password_hash FROM staff JOIN staff_accounts ON staff_accounts.staff_name=staff.name WHERE staff.name=? AND staff.active=1').get(loginName);
       if (account) { role = account.role; name = account.name; passwordHash = account.password_hash; }
       else passwordHash = '';
@@ -868,6 +816,19 @@ function route(req, res) {
     failedLogins.delete(address); const token = crypto.randomBytes(32).toString('hex'); sessions.set(token, { role, name, expiresAt: Date.now() + SESSION_TTL_MS }); setSessionCookie(res, token); return send(res, 200, { authenticated: true, role, name });
   }).catch(e => error(res, 400, e.message));
   if (req.method === 'POST' && pathname === '/api/logout') { const token = parseCookies(req).service_desk_session; if (token) sessions.delete(token); setSessionCookie(res, '', 0); return send(res, 200, { authenticated: false, role: 'guest' }); }
+  if (req.method === 'POST' && pathname === '/api/password/change') {
+    const session = sessionFrom(req); if (!session) return error(res,403,'請先登入。');
+    return readBody(req).then(body => {
+      const currentPassword = String(body.currentPassword || ''); const newPassword = String(body.newPassword || '');
+      if (!isEightDigitPassword(newPassword)) return error(res,400,'新密碼必須是 8 位數字。');
+      const hash = session.name === adminDisplayName() ? setting('admin_password_hash') : db.prepare('SELECT password_hash FROM staff_accounts WHERE staff_name=?').get(session.name)?.password_hash;
+      if (!verifyPassword(currentPassword,hash)) return error(res,400,'目前密碼不正確。');
+      if (session.name === adminDisplayName()) setSetting('admin_password_hash',hashPassword(newPassword));
+      else db.prepare('UPDATE staff_accounts SET password_hash=?,updated_at=? WHERE staff_name=?').run(hashPassword(newPassword),nowIso(),session.name);
+      for (const [token,entry] of sessions) if (entry.name === session.name) sessions.delete(token);
+      return send(res,200,{ data:{ updated:true } });
+    }).catch(e => error(res,400,e.message));
+  }
   if (req.method === 'GET' && pathname === '/api/passwords') { if (!requireAdmin(req,res)) return; return send(res,200,{ data: { sales: Boolean(setting('sales_password_hash')), service: Boolean(setting('service_password_hash')) } }); }
   const passwordMatch = pathname.match(/^\/api\/passwords\/(sales|service)$/);
   if (passwordMatch && req.method === 'PUT') {
@@ -886,7 +847,7 @@ function route(req, res) {
     const name = decodeURIComponent(staffPasswordMatch[1]);
     return readBody(req).then(body => {
       const password = String(body.password || '');
-      if (password.length < 8) return error(res,400,'個人密碼至少需要 8 個字元。');
+      if (!isEightDigitPassword(password)) return error(res,400,'個人密碼必須是 8 位數字。');
       if (!db.prepare('SELECT 1 FROM staff WHERE name=? AND active=1').get(name)) return error(res,404,'找不到啟用中的人員。');
       db.prepare('INSERT INTO staff_accounts(staff_name,password_hash,updated_at) VALUES(?,?,?) ON CONFLICT(staff_name) DO UPDATE SET password_hash=excluded.password_hash,updated_at=excluded.updated_at').run(name,hashPassword(password),nowIso());
       for (const [token,session] of sessions) if (session.name === name) sessions.delete(token);
@@ -912,13 +873,13 @@ function route(req, res) {
     if (!requireRole(req,res,'sales','service','admin')) return;
     return readBody(req).then(body => {
       const input = { ...(body.data || body) };
-      if (roleFrom(req) === 'sales' && nameFrom(req) && !['管理者','業務','售服'].includes(nameFrom(req))) input.owner = nameFrom(req);
+      if (roleFrom(req) === 'sales' && nameFrom(req) && ![adminDisplayName(),'業務','售服'].includes(nameFrom(req))) input.owner = nameFrom(req);
       const created = createBusinessCase(input);
       void sendLineNotification(created,{ type:'case-created', authorRole:roleFrom(req) }).catch(error => console.error('LINE 通知失敗：',error.message));
       return send(res,201,{ data: created });
     }).catch(e => error(res,400,e.message));
   }
-  const caseActionMatch = pathname.match(/^\/api\/cases\/([^/]+)\/(edit|business|service|parts|categories|transition|responsibility|inquiries|messages)(?:\/(\d+))?$/);
+  const caseActionMatch = pathname.match(/^\/api\/cases\/([^/]+)\/(edit|business|service|parts|categories|transition|responsibility|inquiries|messages|notify|assign)(?:\/(\d+))?$/);
   if (caseActionMatch) {
     const [,encodedId,action,inquiryId] = caseActionMatch;
     const id = decodeURIComponent(encodedId);
@@ -929,6 +890,8 @@ function route(req, res) {
     if (action === 'parts' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => send(res,200,{ data: saveCaseParts(id,body.data || body.parts || body,role,nameFrom(req)) })).catch(e => error(res,e.status || 400,e.message)); }
     if (action === 'categories' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => send(res,200,{ data: saveCaseCategories(id,body.data || body.categories || body,role,nameFrom(req)) })).catch(e => error(res,e.status || 400,e.message)); }
     if (action === 'transition' && req.method === 'POST') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => { try { return send(res,200,{ data: transitionCase(id,body.action,role,body.reason,body.handling,nameFrom(req)) }); } catch (e) { return error(res,e.status || 400,e.message); } }).catch(e => error(res,e.status || 400,e.message)); }
+    if (action === 'notify' && req.method === 'POST') { if (!requireRole(req,res,'sales','service','admin')) return; const item = getCaseById(id); if (!item) return error(res,404,'找不到案件。'); void sendLineNotification(item,{ type:'case-manual-notification',authorRole:role }).catch(error => console.error('LINE 通知失敗：',error.message)); return send(res,202,{ ok:true }); }
+    if (action === 'assign' && req.method === 'PUT') { if (!requireSystemAdmin(req,res)) return; return readBody(req).then(body => { const assignedTo=String(body.assignedTo || '').trim(); if (!db.prepare('SELECT 1 FROM staff WHERE name=? AND active=1').get(assignedTo)) return error(res,400,'請選擇啟用中的人員。'); if (!caseRecord(id)) return error(res,404,'找不到案件。'); db.prepare('UPDATE cases SET assigned_to=?,updated=? WHERE id=?').run(assignedTo,nowIso(),id); return send(res,200,{data:caseJson(id)}); }).catch(e=>error(res,400,e.message)); }
     if (action === 'responsibility' && req.method === 'PUT') {
       if (!requireRole(req,res,'sales','service','admin')) return;
       return readBody(req).then(body => {
@@ -1087,4 +1050,4 @@ if (require.main === module) {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }
-module.exports = { db, server, route, readState, replaceState, normalizeState, scheduledBackupDate, runScheduledBackup, sendLineNotification, validLineWebhookSignature, createNotificationDevice, notificationItemsForDevice };
+module.exports = { db, server, route, readState, replaceState, normalizeState, scheduledBackupDate, runScheduledBackup, sendLineNotification, validLineWebhookSignature };

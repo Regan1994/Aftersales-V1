@@ -141,13 +141,10 @@
     .tag.processing { color: #c65b58; background: var(--rose-soft); }
     .tag.waiting { color: #a16207; background: var(--orange-soft); }
     .tag.closed, .tag.pending { color: #0f766e; background: var(--teal-soft); }
-    .tag.new { color: #6b7280; background: #eef0f2; }
-    .tag.void { color: #6b7280; background: #eef0f2; }
     .tag.attention { color: #a16207; background: var(--orange-soft); }
     .tag.pending-sales { color:#a65312; background:#fff0db; }
     .tag.pending-service { color:#0f766e; background:#e5f6f2; }
-    .row-person { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-    .row-avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #dfe8ee; color: #496579; font-size: 10px; font-weight: 800; }
+    .row-person { white-space: nowrap; }
     .table-footer { padding: 13px 20px; display:flex; align-items:center; justify-content:space-between; color: var(--muted); font-size: 12px; border-top: 1px solid #f0eeea; }
     .pager { display:flex; gap:5px; }
     .pager button { border: 1px solid #e7e3dd; background: #fff; color: var(--muted); width: 28px; height: 28px; border-radius: 7px; }
@@ -352,6 +349,13 @@
     .guest-note { margin:0 0 18px; padding:11px 14px; border:1px solid #cfe4e0; border-radius:11px; background:#f0faf6; color:#17665d; font-size:12px; }
     .login-modal { width:min(430px,100%); }
     .login-help { padding:0 23px 18px; color:var(--muted); font-size:12px; line-height:1.7; }
+    .login-department-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+    .login-department-tab { min-height:42px; border:1px solid #dedbd6; border-radius:9px; padding:7px 10px; background:#fff; color:var(--navy); font:inherit; font-size:13px; font-weight:900; }
+    .login-department-tab:hover { border-color:#8bb5aa; background:#f0faf6; }
+    .login-department-tab.active { border-color:var(--teal); background:var(--teal); color:#fff; box-shadow:0 5px 12px rgba(22,102,93,.18); }
+    .login-name-group { display:grid; gap:8px; margin-top:14px; }
+    .login-name-group h3 { margin:0; color:var(--navy); font-size:13px; font-weight:900; }
+    .login-name-prompt { margin:14px 0 0; color:var(--muted); font-size:12px; }
     .login-name-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; }
     .login-name-choice { min-width:0; min-height:42px; overflow:hidden; border:1px solid #dedbd6; border-radius:9px; padding:7px 6px; background:#fff; color:var(--ink); font-size:12px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
     .login-name-choice:hover { border-color:#8bb5aa; background:#f0faf6; }
@@ -411,13 +415,14 @@
     .search-guide div { display:flex; align-items:flex-start; gap:9px; color:#5f6872; font-size:12px; line-height:1.6; }
     .guide-icon { width:23px; height:23px; flex:0 0 23px; display:grid; place-items:center; border-radius:7px; background:#edf4f7; color:var(--navy-2); font-weight:900; }
     .print-modal { width:min(820px,100%); max-height:90vh; overflow:auto; background:#fff; border-radius:20px; box-shadow:0 25px 80px rgba(11,25,38,.25); }
-    .print-header { padding:24px 28px 18px; display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid var(--navy); }
-    .print-brand { color:var(--navy); font-size:12px; font-weight:900; letter-spacing:.16em; }
-    .print-header h2 { margin:8px 0 0; font-size:23px; }
-    .print-header-meta { color:var(--muted); font-size:12px; text-align:right; line-height:1.8; }
+    .print-header { padding:20px 28px 16px; display:flex; justify-content:space-between; align-items:flex-start; gap:20px; border-bottom:2px solid var(--navy); }
+    .print-header h2 { margin:0; font-size:17px; line-height:1.45; }
+    .print-header-meta { display:grid; grid-template-columns:repeat(2,max-content); justify-content:end; gap:3px 14px; color:var(--muted); font-size:11px; text-align:left; line-height:1.7; }
+    .print-header-meta span { white-space:nowrap; }
     .print-content { padding:22px 28px 28px; display:grid; gap:18px; }
     .print-meta-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
     .print-meta-item { padding:10px 11px; border:1px solid #e7e3dd; border-radius:8px; }
+    .print-meta-address { grid-column:1 / -1; }
     .print-meta-item small { display:block; color:var(--muted); font-size:10px; margin-bottom:4px; }
     .print-meta-item strong { display:block; font-size:12px; line-height:1.5; word-break:break-word; }
     .print-section { border-top:1px solid #dedbd6; padding-top:13px; }
@@ -428,6 +433,10 @@
     .print-parts { width:100%; min-width:0; }
     .print-parts th, .print-parts td { padding:9px 10px; border:1px solid #e2dfda; font-size:12px; }
     .print-parts th { background:#f7f4ef; color:#5f6872; }
+    .message-print-table { table-layout:fixed; }
+    .message-print-time { width:125px; }
+    .message-print-author { width:100px; }
+    .message-print-table td:last-child { white-space:pre-wrap; overflow-wrap:anywhere; }
     .print-actions { background:#fff; }
     .category-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:19px 20px 16px; border-bottom:1px solid #f0eeea; }
     .category-toolbar h2 { margin:0; font-size:17px; }
@@ -562,6 +571,7 @@
         <button class="nav-item" data-view="categories"><span class="nav-icon">◈</span><span>問題類別</span><span class="nav-count" id="categoryNavCount">3</span></button>
         <button class="nav-item" data-view="parts"><span class="nav-icon">◇</span><span>零件清單</span><span class="nav-count" id="partNavCount">0</span></button>
         <button class="nav-item" data-view="staff"><span class="nav-icon">◎</span><span>人員管理</span></button>
+        <button class="nav-item" data-view="responsibility-options"><span class="nav-icon">◌</span><span>責任歸屬管理</span></button>
       </nav>
 
       <div class="sidebar-spacer"></div>
@@ -571,19 +581,17 @@
 
     <main class="main">
       <header class="topbar">
-        <div><div class="eyebrow" id="pageEyebrow">SERVICE DESK · V101.11.12</div><h1 id="pageTitle">案件總覽</h1></div>
-        <div class="top-actions"><span class="server-status" id="serverStatus">連線中</span><span class="field-hint" id="identityLabel">訪客瀏覽</span><button class="outline-btn" id="loginButton" type="button">登入</button><button class="outline-btn" id="logoutButton" type="button" hidden>登出</button><button class="outline-btn admin-only" id="openDataModal" type="button">資料備份</button><button class="primary-btn case-writer" id="openModal"><span class="plus">＋</span>新增案件</button></div>
+        <div><div class="eyebrow" id="pageEyebrow">SERVICE DESK · Update10-maintain</div><h1 id="pageTitle">案件總覽</h1></div>
+        <div class="top-actions"><span class="server-status" id="serverStatus">連線中</span><span class="field-hint" id="identityLabel">訪客瀏覽</span><button class="outline-btn" id="loginButton" type="button">登入</button><button class="outline-btn" id="changePasswordButton" type="button" hidden>修改密碼</button><button class="outline-btn" id="logoutButton" type="button" hidden>登出</button><button class="outline-btn admin-only" id="openDataModal" type="button">資料備份</button><button class="primary-btn case-writer" id="openModal"><span class="plus">＋</span>新增案件</button></div>
       </header>
 
       <div class="guest-note" id="guestNote">目前為訪客瀏覽模式，可直接查看案件與進度；要新增、留言、上傳附件或修改時再登入。</div>
 
       <div id="overviewView">
       <section class="metrics" aria-label="案件統計">
-        <button class="metric metric-shortcut metric-total" type="button" data-reminder-status="all"><div class="metric-label">案件總數</div><div class="metric-value" id="metricTotal">0</div></button>
-        <button class="metric metric-shortcut metric-processing" type="button" data-reminder-status="processing"><div class="metric-label">處理中</div><div class="metric-value" id="metricActive">0</div></button>
-        <button class="metric metric-shortcut metric-new" type="button" data-reminder-status="new"><div class="metric-label">新建</div><div class="metric-value" id="metricPending">0</div></button>
+        <button class="metric metric-shortcut metric-total" type="button" data-reminder-status="all"><div class="metric-label">全部案件</div><div class="metric-value" id="metricTotal">0</div></button>
+        <button class="metric metric-shortcut metric-attention" type="button" data-queue-filter="open"><div class="metric-label" id="metricAttentionLabel">未結案件</div><div class="metric-value" id="metricAttention">0</div></button>
         <button class="metric metric-shortcut metric-closed" type="button" data-reminder-status="closed"><div class="metric-label">已結案</div><div class="metric-value" id="metricClosed">0</div></button>
-        <button class="metric metric-shortcut metric-attention" type="button" data-queue-filter="mine"><div class="metric-label" id="metricAttentionLabel">待我確認/處理</div><div class="metric-value" id="metricAttention">0</div></button>
       </section>
 
       <div class="workspace">
@@ -591,12 +599,12 @@
           <div class="panel-head"><div><h2 class="panel-title">最近案件</h2><p class="panel-subtitle">依最近更新時間排列，共 128 筆案件</p></div><button class="icon-btn" title="更多設定">⋯</button></div>
           <div class="filter-bar">
             <div class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="搜尋案號、訂單號碼、客戶、機型、改善單位或關鍵字" /></div>
-            <select class="select" id="statusFilter"><option value="all">全部狀態</option><option value="new">新建</option><option value="processing">處理中</option><option value="closed">已結案</option><option value="void">作廢</option></select>
+            <select class="select" id="statusFilter"><option value="all">全部案件</option><option value="processing">未結案件</option><option value="closed">已結案</option></select>
           </div>
           <div class="export-bar" id="exportBar"><label><input type="checkbox" id="selectVisibleCases" /> 選取本頁</label><span id="selectedCaseCount">已選 0 筆；未選時匯出全部</span><button class="outline-btn" type="button" data-export="customers">客戶資料 Excel</button><button class="outline-btn" type="button" data-export="faults">故障資料 Excel</button><button class="outline-btn" type="button" data-export="responsibility">責任歸屬 Excel</button></div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>選取</th><th>服務案號</th><th>訂單號碼</th><th>客戶與設備</th><th>狀態</th><th>目前處理方</th><th>待辦</th><th>提案者</th><th>更新日期</th></tr></thead>
+              <thead><tr><th>選取</th><th>服務案號</th><th>訂單號碼</th><th>客戶與設備</th><th>狀態</th><th>提案者</th><th>更新日期</th></tr></thead>
               <tbody id="caseRows"></tbody>
             </table>
           </div>
@@ -690,16 +698,19 @@
       </div>
 
       <div id="staffView" class="view" hidden>
-        <div class="panel master-intro">管理可登入的業務、售服與管理者。每次登入都使用個人姓名與密碼。</div>
+        <div class="panel master-intro">管理可登入的管理者、售服、國內業務與國外業務。每次登入都使用個人姓名與密碼。</div>
+        <section class="panel settings-panel system-admin-only"><h2>系統管理者名稱</h2><p>此名稱會顯示在登入頁、右上角身分與案件紀錄中，不影響目前的管理者密碼。</p><form id="adminProfileForm" class="settings-row"><label>名稱 <input id="adminProfileName" maxlength="80" required placeholder="例如：王小明" /></label><button class="primary-btn" type="submit">儲存名稱</button></form><p id="adminProfileStatus" class="field-hint" role="status"></p></section>
         <section class="panel">
           <div class="category-toolbar"><div><h2>業務與售服人員</h2><p>新增、修改或停用人員；登入頁會依此處排序顯示。</p></div><button class="primary-btn admin-only" id="openStaffModal" type="button">＋ 新增人員</button></div>
           <div class="category-filters"><select class="select" id="staffStatusFilter"><option value="all">全部狀態</option><option value="active">啟用中</option><option value="inactive">已停用</option></select></div>
-          <div class="table-wrap"><table class="staff-table"><thead><tr><th>姓名</th><th>角色</th><th>登入</th><th>使用案件</th><th>狀態</th><th>排序</th><th>操作</th></tr></thead><tbody id="staffRows"></tbody></table></div>
+          <div class="table-wrap"><table class="staff-table"><thead><tr><th>姓名</th><th>登入分類</th><th>登入</th><th>使用案件</th><th>狀態</th><th>排序</th><th>操作</th></tr></thead><tbody id="staffRows"></tbody></table></div>
           <div class="table-footer" id="staffCount"></div>
         </section>
-        <section class="panel settings-panel"><h2>個人登入</h2><p>由管理者在各人員右側設定或重設密碼；系統不會顯示既有密碼。</p><p id="passwordStatus" role="status"></p></section>
-        <section class="panel settings-panel system-admin-only" id="notificationDevicePanel"><h2>內網 Windows 通知小工具</h2><p>每台電腦建立一枚可撤銷的裝置憑證。小工具只會收到案號、留言角色與時間，不會收到客戶、留言內容或附件。</p><form id="notificationDeviceForm" class="settings-row"><label>電腦名稱 <input id="notificationDeviceLabel" maxlength="80" required placeholder="例如：售服辦公室電腦" /></label><label>通知對象 <select id="notificationDeviceRole"><option value="service">售服電腦（接收業務留言）</option><option value="sales">業務電腦（接收售服留言）</option><option value="admin">管理者電腦（接收全部留言）</option></select></label><button class="primary-btn" type="submit">建立裝置憑證</button></form><p id="notificationDeviceStatus" class="field-hint" role="status"></p><div id="notificationDeviceRows"></div></section>
-        <section class="panel settings-panel"><h2>責任歸屬選項</h2><p>先建立責任部門，再在各部門下新增原因；停用後不影響歷史案件。</p><form id="responsibilityOptionForm" class="settings-row admin-only"><label>新責任部門 <input id="responsibilityDepartmentName" required /></label><button class="primary-btn" type="submit">新增部門</button></form><div id="responsibilityOptionList"></div></section>
+      </div>
+
+      <div id="responsibilityOptionsView" class="view" hidden>
+        <div class="panel master-intro">建立責任部門與原因，供已結案案件填寫責任歸屬；停用後不影響歷史案件。</div>
+        <section class="panel settings-panel"><h2>責任歸屬選項</h2><p>先建立責任部門，再在各部門下新增原因。</p><form id="responsibilityOptionForm" class="settings-row admin-only"><label>新責任部門 <input id="responsibilityDepartmentName" required /></label><button class="primary-btn" type="submit">新增部門</button></form><div id="responsibilityOptionList"></div></section>
       </div>
     </main>
   </div>
@@ -739,11 +750,11 @@
     </div>
   </div>
 
-  <div class="modal-backdrop" id="detailBackdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal detail-modal"><div class="modal-head"><div style="min-width:0"><div class="detail-title-row"><h2 id="detailTitle">案件詳細資料</h2><div class="detail-header-summary" id="detailHeaderSummary"></div></div><div class="field-hint" id="detailCaseNo"></div></div><button class="detail-summary-header-toggle" id="toggleDetailSummary" type="button" aria-expanded="false">基本資料　⌄</button><button class="close" id="closeDetail" aria-label="關閉">×</button></div><div class="detail-summary-overlay" id="detailSummaryOverlay"></div><div class="detail-content" id="detailContent"></div><div class="detail-actions"><div class="detail-action-group detail-workflow-group"><span class="detail-action-label">流程操作</span><span id="workflowActions" class="workflow-actions"></span></div><div class="detail-action-group"><button class="outline-btn danger-btn admin-only" id="deleteCase" type="button">刪除案件</button><button class="outline-btn" id="editCase" type="button">編輯案件</button><button class="outline-btn" id="printCase" type="button">列印案件</button></div><span class="detail-action-spacer"></span><button class="outline-btn" id="doneDetail" type="button">確認並返回</button></div></div></div>
+  <div class="modal-backdrop" id="detailBackdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal detail-modal"><div class="modal-head"><div style="min-width:0"><div class="detail-title-row"><h2 id="detailTitle">案件詳細資料</h2><div class="detail-header-summary" id="detailHeaderSummary"></div></div><div class="field-hint" id="detailCaseNo"></div></div><button class="detail-summary-header-toggle" id="toggleDetailSummary" type="button" aria-expanded="false">基本資料　⌄</button><button class="close" id="closeDetail" aria-label="關閉">×</button></div><div class="detail-summary-overlay" id="detailSummaryOverlay"></div><div class="detail-content" id="detailContent"></div><div class="detail-actions"><div class="detail-action-group detail-workflow-group"><span class="detail-action-label">案件操作</span><span id="workflowActions" class="workflow-actions"></span></div><div class="detail-action-group"><button class="outline-btn danger-btn admin-only" id="deleteCase" type="button">刪除案件</button><button class="outline-btn" id="editCase" type="button">編輯案件</button><button class="outline-btn" id="printCase" type="button">列印案件</button></div><span class="detail-action-spacer"></span><button class="outline-btn" id="doneDetail" type="button">確認並返回</button></div></div></div>
   <div class="modal-backdrop" id="closeCaseBackdrop" role="dialog" aria-modal="true" aria-labelledby="closeCaseTitle"><div class="modal close-case-modal"><div class="modal-head"><div><h2 id="closeCaseTitle">結案總結</h2><div class="field-hint">請記錄本案的最終處理結果。</div></div><button class="close" id="closeCaseDialog" type="button" aria-label="關閉">×</button></div><form id="closeCaseForm"><div class="form-grid"><p class="close-case-note field full">結案後會將處理情況作為案件總結顯示。</p><div class="field full"><label for="closeCaseHandling">處理情況 *</label><textarea id="closeCaseHandling" required maxlength="5000" placeholder="請摘要處理方式、結果與後續說明"></textarea></div></div><div class="login-help" id="closeCaseStatus" role="status"></div><div class="form-actions"><button class="outline-btn" id="cancelCloseCase" type="button">取消</button><button class="primary-btn" type="submit">確認結案</button></div></form></div></div>
   <div class="modal-backdrop" id="inquiryModal" role="dialog" aria-modal="true" aria-labelledby="inquiryModalTitle"><div class="modal"><div class="modal-head"><h2 id="inquiryModalTitle">新增問答紀錄</h2><button class="close" id="closeInquiryModal" type="button">×</button></div><form id="inquiryForm"><div class="form-grid"><div class="field"><label for="inquiryAsker">提問者／事項提出者</label><select id="inquiryAsker" required></select></div><div class="field"><label for="inquiryRespondent">回覆者（可留空）</label><select id="inquiryRespondent"></select></div><div class="field full"><label for="inquiryQuestion">問題／內部事項 *</label><textarea id="inquiryQuestion" required></textarea></div><div class="field full"><label for="inquiryAnswer">回覆（可稍後補）</label><textarea id="inquiryAnswer"></textarea></div></div><div class="form-actions"><button class="primary-btn" type="submit">儲存紀錄</button></div></form></div></div>
 
-  <div class="modal-backdrop" id="printBackdrop" role="dialog" aria-modal="true" aria-labelledby="printTitle"><div class="print-modal"><div class="print-header"><div><div class="print-brand">AFTER SERVICE DESK</div><h2 id="printTitle">售服案件服務紀錄</h2></div><div class="print-header-meta" id="printHeaderMeta"></div></div><div class="print-content" id="printContent"></div><div class="form-actions print-actions"><button class="outline-btn" id="closePrint" type="button">返回案件</button><button class="primary-btn" id="confirmPrint" type="button">列印</button></div></div></div>
+  <div class="modal-backdrop" id="printBackdrop" role="dialog" aria-modal="true" aria-labelledby="printTitle"><div class="print-modal"><div class="print-header"><div><h2 id="printTitle">售服案件服務紀錄</h2></div><div class="print-header-meta" id="printHeaderMeta"></div></div><div class="print-content" id="printContent"></div><div class="form-actions print-actions"><button class="outline-btn" id="closePrint" type="button">返回案件</button><button class="primary-btn" id="confirmPrint" type="button">列印</button></div></div></div>
 
   <div class="modal-backdrop" id="categoryModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle"><div class="modal category-modal"><div class="modal-head"><div><h2 id="categoryModalTitle">新增問題類別</h2><div class="field-hint" id="categoryModalHint">新增後會立即套用到案件表單與搜尋。</div></div><button class="close" id="closeCategoryModal" aria-label="關閉">×</button></div><form id="categoryForm"><div class="form-grid"><div class="field full"><label for="categoryName">類別名稱 *</label><input id="categoryName" required placeholder="例如：冷卻水不足" /></div><div class="field full"><label for="categoryGroup">分類族群</label><select id="categoryGroup"></select></div></div><div class="form-actions"><button type="button" class="outline-btn" id="cancelCategoryModal">取消</button><button type="submit" class="primary-btn" id="saveCategory">新增類別</button></div></form></div></div>
 
@@ -754,15 +765,16 @@
   <div class="modal-backdrop" id="customerModal" role="dialog" aria-modal="true" aria-labelledby="customerModalTitle"><div class="modal"><div class="modal-head"><h2 id="customerModalTitle">新增客戶</h2><button class="close" id="closeCustomerModal" aria-label="關閉">×</button></div><form id="customerForm"><div class="form-grid"><div class="field full"><label for="masterCustomerName">客戶名稱 *</label><input id="masterCustomerName" required /></div><div class="field"><label for="masterContact">常用聯絡人</label><input id="masterContact" /></div><div class="field"><label for="masterPhone">電話</label><input id="masterPhone" type="tel" /></div><div class="field"><label for="masterEmail">Email</label><input id="masterEmail" type="email" /></div><div class="field full"><label for="masterAddress">服務地址</label><input id="masterAddress" /></div></div><div class="form-actions"><button class="outline-btn" type="button" id="cancelCustomerModal">取消</button><button class="primary-btn" type="submit" id="saveCustomer">新增客戶</button></div></form></div></div>
   <div class="modal-backdrop" id="machineModal" role="dialog" aria-modal="true" aria-labelledby="machineModalTitle"><div class="modal"><div class="modal-head"><h2 id="machineModalTitle">新增機型</h2><button class="close" id="closeMachineModal" aria-label="關閉">×</button></div><form id="machineForm"><div class="form-grid"><div class="field full"><label for="masterMachineName">機台型號 *</label><input id="masterMachineName" required /></div><div class="field full"><label for="masterMachineNote">備註</label><input id="masterMachineNote" placeholder="例如：適用系列" /></div></div><div class="form-actions"><button class="outline-btn" type="button" id="cancelMachineModal">取消</button><button class="primary-btn" type="submit" id="saveMachine">新增機型</button></div></form></div></div>
 
-  <div class="modal-backdrop" id="staffModal" role="dialog" aria-modal="true" aria-labelledby="staffModalTitle"><div class="modal staff-modal"><div class="modal-head"><div><h2 id="staffModalTitle">新增人員</h2><div class="field-hint">建立後可由系統管理者設定個人密碼。</div></div><button class="close" id="closeStaffModal" aria-label="關閉">×</button></div><form id="staffForm"><div class="form-grid"><div class="field full"><label for="staffName">姓名 *</label><input id="staffName" required placeholder="例如：王小明" /></div><div class="field"><label for="staffRole">角色</label><select id="staffRole"><option value="sales">業務</option><option value="service">售服</option><option value="admin">管理者</option></select></div><div class="field full"><label class="checkbox-field"><input id="staffActive" type="checkbox" checked />啟用這位人員</label></div></div><div class="form-actions"><button class="outline-btn" type="button" id="cancelStaffModal">取消</button><button class="primary-btn" type="submit" id="saveStaff">儲存人員</button></div></form></div></div>
+  <div class="modal-backdrop" id="staffModal" role="dialog" aria-modal="true" aria-labelledby="staffModalTitle"><div class="modal staff-modal"><div class="modal-head"><div><h2 id="staffModalTitle">新增人員</h2><div class="field-hint">建立後可由系統管理者設定個人密碼。</div></div><button class="close" id="closeStaffModal" aria-label="關閉">×</button></div><form id="staffForm"><div class="form-grid"><div class="field full"><label for="staffName">姓名 *</label><input id="staffName" required placeholder="例如：王小明" /></div><div class="field"><label for="staffLoginGroup">登入分類</label><select id="staffLoginGroup"><option value="domestic-sales">國內業務</option><option value="foreign-sales">國外業務</option><option value="service">售服</option><option value="admin">管理者</option></select></div><div class="field full"><label class="checkbox-field"><input id="staffActive" type="checkbox" checked />啟用這位人員</label></div></div><div class="form-actions"><button class="outline-btn" type="button" id="cancelStaffModal">取消</button><button class="primary-btn" type="submit" id="saveStaff">儲存人員</button></div></form></div></div>
 
   <div class="modal-backdrop" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle"><div class="modal data-modal"><div class="modal-head"><div><h2 id="dataModalTitle">資料備份與還原</h2><div class="field-hint">管理共用資料庫的售服資料</div></div><button class="close" id="closeDataModal" aria-label="關閉">×</button></div><div class="data-modal-content"><p>備份檔會包含案件、問題類別、零件、客戶與機型資料。還原會先建立伺服器資料庫備份，再以交易方式覆蓋共用資料。</p><div class="data-actions"><button class="outline-btn data-action" id="downloadBackup" type="button"><strong>下載備份檔</strong><small>保存目前全部資料</small></button><button class="outline-btn data-action" id="selectRestore" type="button"><strong>從備份還原</strong><small>選擇 JSON 備份檔</small></button></div><input id="restoreFile" type="file" accept=".json,application/json" hidden /><div class="field-hint data-status" id="dataStatus" role="status"></div><div class="test-cleaner"><h3>測試資料清理</h3><p>只會永久刪除明確標記為測試的案件及其附件，不影響未標記案件、客戶、機台與保修卡。</p><div class="field-hint" id="testCaseCount">載入測試案件數量中…</div><div class="field"><label for="testDeletePhrase">確認清除時，請輸入「刪除測試資料」</label><input id="testDeletePhrase" autocomplete="off" placeholder="刪除測試資料" /></div><button class="outline-btn danger-btn" id="deleteTestCases" type="button" disabled>清除已標記測試案件</button></div></div></div></div>
 
-  <div class="modal-backdrop" id="loginBackdrop" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="modal login-modal"><div class="modal-head"><div><h2 id="loginTitle">登入售服系統</h2><div class="field-hint">選擇姓名並輸入個人密碼</div></div><button class="close" id="closeLogin" aria-label="關閉">×</button></div><form id="loginForm"><div class="form-grid"><div class="field full"><label>選擇姓名</label><input id="loginName" type="hidden" /><div class="login-name-grid" id="loginNameGrid" aria-label="人員姓名清單">載入人員中…</div></div><div class="field full"><label for="adminPassword">密碼</label><input id="adminPassword" type="password" autocomplete="current-password" required /></div></div><div class="login-help" id="loginStatus" role="status"></div><div class="form-actions"><button type="button" class="outline-btn" id="cancelLogin">取消</button><button type="submit" class="primary-btn">登入</button></div></form></div></div>
+  <div class="modal-backdrop" id="loginBackdrop" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="modal login-modal"><div class="modal-head"><div><h2 id="loginTitle">登入售服系統</h2><div class="field-hint">先選部門，再選姓名並輸入個人密碼</div></div><button class="close" id="closeLogin" aria-label="關閉">×</button></div><form id="loginForm"><div class="form-grid"><div class="field full"><label>選擇部門與姓名</label><input id="loginName" type="hidden" /><div id="loginNameGrid" aria-label="人員姓名清單">載入人員中…</div></div><div class="field full"><label for="adminPassword">密碼</label><input id="adminPassword" type="password" autocomplete="current-password" required /></div></div><div class="login-help" id="loginStatus" role="status"></div><div class="form-actions"><button type="button" class="outline-btn" id="cancelLogin">取消</button><button type="submit" class="primary-btn">登入</button></div></form></div></div>
+  <div class="modal-backdrop" id="changePasswordBackdrop" role="dialog" aria-modal="true" aria-labelledby="changePasswordTitle"><div class="modal login-modal"><div class="modal-head"><div><h2 id="changePasswordTitle">修改我的密碼</h2><div class="field-hint">新密碼必須是 8 位數字。</div></div><button class="close" id="closeChangePassword" aria-label="關閉">×</button></div><form id="changePasswordForm"><div class="form-grid"><div class="field full"><label for="currentPassword">目前密碼</label><input id="currentPassword" type="password" autocomplete="current-password" required /></div><div class="field"><label for="newPassword">新密碼</label><input id="newPassword" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="new-password" required /></div><div class="field"><label for="confirmPassword">再次輸入新密碼</label><input id="confirmPassword" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="new-password" required /></div></div><div class="login-help" id="changePasswordStatus" role="status"></div><div class="form-actions"><button class="outline-btn" id="cancelChangePassword" type="button">取消</button><button class="primary-btn" type="submit">確認修改</button></div></form></div></div>
 
   <script>
-    const statusLabels = {new:'新建',processing:'處理中',closed:'已結案',void:'作廢'};
-    const statusClasses = {new:'new',processing:'processing',closed:'closed',void:'void'};
+    const statusLabels = {processing:'處理中',closed:'已結案'};
+    const statusClasses = {processing:'processing',closed:'closed'};
     let isAdmin = false;
     let currentRole = 'guest';
     let currentUserName = '';
@@ -836,15 +848,12 @@
     let editingPartSku = null;
     const mastersView = document.getElementById('mastersView');
     const staffView = document.getElementById('staffView');
+    const responsibilityOptionsView = document.getElementById('responsibilityOptionsView');
     const staffRows = document.getElementById('staffRows');
     const staffStatusFilter = document.getElementById('staffStatusFilter');
     const staffModal = document.getElementById('staffModal');
     const staffForm = document.getElementById('staffForm');
     let editingStaffName = null;
-    let notificationDevices = [];
-    const notificationDeviceForm = document.getElementById('notificationDeviceForm');
-    const notificationDeviceRows = document.getElementById('notificationDeviceRows');
-    const notificationDeviceStatus = document.getElementById('notificationDeviceStatus');
     const customerRows = document.getElementById('customerRows');
     const machineRows = document.getElementById('machineRows');
     const customerModal = document.getElementById('customerModal');
@@ -858,11 +867,18 @@
     const loginBackdrop = document.getElementById('loginBackdrop');
     const loginForm = document.getElementById('loginForm');
     const loginStatus = document.getElementById('loginStatus');
+    let loginPeople = [];
+    let activeLoginDepartment = '';
+    const adminProfileForm = document.getElementById('adminProfileForm');
+    const adminProfileName = document.getElementById('adminProfileName');
+    const adminProfileStatus = document.getElementById('adminProfileStatus');
     const closeCaseBackdrop = document.getElementById('closeCaseBackdrop');
     const closeCaseForm = document.getElementById('closeCaseForm');
     let editingCustomerName = null;
     let editingMachineName = null;
     const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+    const staffLoginGroup = item => item?.role === 'admin' ? 'admin' : item?.role === 'service' ? 'service' : item?.salesScope === 'foreign' ? 'foreign-sales' : 'domestic-sales';
+    const staffLoginGroupLabel = item => ({admin:'管理者',service:'售服','domestic-sales':'國內業務','foreign-sales':'國外業務'})[staffLoginGroup(item)];
     const formatDate = value => {
       if (!value) return '—';
       const date = new Date(value.includes('T') ? value : `${value}T00:00:00`);
@@ -878,23 +894,6 @@
       if (Number.isNaN(date.getTime())) return '—';
       const weekdays = ['日','一','二','三','四','五','六'];
       return `${date.getFullYear()}年${date.getMonth()+1}月${date.getDate()}日 星期${weekdays[date.getDay()]} ${String(date.getHours()).padStart(2,'0')}:${String(date.getMinutes()).padStart(2,'0')}`;
-    };
-    const handlerLabels = {sales:'業務',service:'售服'};
-    const handlerLabel = item => handlerLabels[item?.currentHandler] || '業務';
-    const pendingActionLabel = item => {
-      if (!item || ['closed','void'].includes(item.status) || item.pendingAction === 'none') return '—';
-      const pendingHandler = item.pendingAction || item.currentHandler;
-      if (item.status === 'new') return pendingHandler === 'service' ? '待售服處理' : '待業務處理';
-      return pendingHandler === 'service' ? '待售服確認' : '待業務確認';
-    };
-    const pendingActionClass = item => {
-      if (!item || ['closed','void'].includes(item.status) || item.pendingAction === 'none') return 'new';
-      return (item.pendingAction || item.currentHandler) === 'service' ? 'pending-service' : 'pending-sales';
-    };
-    const isAwaitingMyAction = item => {
-      if (!item || !['new','processing'].includes(item.status)) return false;
-      const myHandler = currentRole === 'service' ? 'service' : ['sales','admin'].includes(currentRole) ? 'sales' : '';
-      return Boolean(myHandler && (item.pendingAction || item.currentHandler) === myHandler);
     };
     const canEditCase = item => Boolean(item && (currentRole === 'admin' || currentRole === 'service' || currentRole === 'sales' && item.owner === currentUserName));
     const apiRequest = async (url, options = {}) => {
@@ -951,11 +950,11 @@
         serverStatus.textContent = '伺服器已連線';
         serverStatus.classList.remove('offline');
         updatePermissions();
-        if (currentRole === 'admin') loadNotificationDevices(); else { notificationDevices=[]; renderNotificationDevices(); }
+        if (currentRole === 'admin') loadAdminProfile();
         renderSimilarFilterOptions(); renderPartOptions(); renderCases();
       } catch (error) {
         serverStatus.textContent = '無法連線'; serverStatus.classList.add('offline');
-        document.getElementById('caseRows').innerHTML = `<tr><td class="empty-row" colspan="9">無法載入共用資料，請確認伺服器正在執行。</td></tr>`;
+        document.getElementById('caseRows').innerHTML = `<tr><td class="empty-row" colspan="7">無法載入共用資料，請確認伺服器正在執行。</td></tr>`;
         guestNote.textContent = error.message || '無法連線到售服伺服器。';
       }
     }
@@ -971,17 +970,22 @@
       return persistQueue;
     };
     const setDataStatus = message => { dataStatus.textContent = message; };
+    async function loadAdminProfile() {
+      try { const result = await apiRequest('/api/admin-profile',{method:'GET',headers:{}}); adminProfileName.value=result.data?.name||''; adminProfileStatus.textContent=''; }
+      catch (error) { adminProfileStatus.textContent=error.message||'無法讀取系統管理者名稱。'; }
+    }
     function updatePermissions() {
       document.querySelectorAll('.admin-only').forEach(element => { element.hidden = !isAdmin; });
       document.querySelectorAll('.system-admin-only').forEach(element => { element.hidden = currentRole !== 'admin'; });
       document.querySelectorAll('.admin-management').forEach(element => { element.hidden = currentRole === 'guest'; });
       document.querySelectorAll('.case-writer').forEach(element => { element.hidden = false; });
-      if (currentRole === 'guest' && ['masters','categories','parts','staff'].includes(currentView)) switchView('overview');
+      if (currentRole === 'guest' && ['masters','categories','parts','staff','responsibility-options'].includes(currentView)) switchView('overview');
       document.getElementById('masterNavLabel').textContent = isAdmin ? '主檔管理' : '主檔查詢';
       identityLabel.textContent = currentRole === 'guest' ? '訪客瀏覽' : `${currentUserName || {admin:'管理者',sales:'業務',service:'售服'}[currentRole]}｜${{admin:'管理者',sales:'業務',service:'售服'}[currentRole]}`;
       document.getElementById('sidebarRole').textContent = identityLabel.textContent;
       document.querySelector('.user-mini .avatar').textContent = {admin:'管',sales:'業',service:'售',guest:'訪'}[currentRole];
       document.getElementById('loginButton').hidden = currentRole !== 'guest';
+      document.getElementById('changePasswordButton').hidden = currentRole === 'guest';
       document.getElementById('logoutButton').hidden = currentRole === 'guest';
       guestNote.hidden = currentRole !== 'guest';
       document.getElementById('exportBar').hidden = currentRole === 'guest';
@@ -1045,13 +1049,13 @@
       const selected = statusFilter.value;
       const filteredCases = [...cases].sort((a,b) => new Date(b.updated)-new Date(a.updated)).filter(item => {
         const searchText = [item.id,item.orderNumber,item.customer,item.machine,item.manufacturedDate,item.improvementUnit,item.address,item.contact,item.description,item.handling,(item.categories||[]).join(' '),(item.parts||[]).map(part => `${part.sku} ${part.name}`).join(' '),(item.inquiries||[]).map(inquiry=>`${inquiry.asker} ${inquiry.respondent} ${inquiry.question} ${inquiry.answer}`).join(' ')].join(' ').toLocaleLowerCase();
-        return (!keyword || searchText.includes(keyword)) && (selected === 'all' || item.status === selected) && (caseQueueFilter !== 'mine' || isAwaitingMyAction(item));
+        return (!keyword || searchText.includes(keyword)) && (selected === 'all' || item.status === selected) && (caseQueueFilter !== 'open' || item.status === 'processing');
       });
       const totalPages = Math.max(1, Math.ceil(filteredCases.length / casePageSize));
       casePage = Math.min(casePage, totalPages);
       const start = (casePage - 1) * casePageSize;
       const visibleCases = filteredCases.slice(start, start + casePageSize);
-      document.getElementById('caseRows').innerHTML = visibleCases.length ? visibleCases.map(item => `<tr class="${highlightedCaseIds.has(item.id)?`case-row-updated ${currentRole}`:''}" data-case-id="${escapeHtml(item.id)}"><td><input type="checkbox" data-select-case="${escapeHtml(item.id)}" ${selectedCaseIds.has(item.id)?'checked':''} aria-label="選取案件 ${escapeHtml(item.id)}"></td><td><button class="case-no case-open" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button></td><td>${escapeHtml(item.orderNumber||'—')}</td><td><span class="client">${escapeHtml(item.customer)}</span><small>${escapeHtml(item.machine||'—')}</small></td><td><span class="tag ${statusClasses[item.status]||'new'}">${statusLabels[item.status]||'新建'}</span></td><td>${escapeHtml(handlerLabel(item))}</td><td><span class="tag ${pendingActionClass(item)}">${escapeHtml(pendingActionLabel(item))}</span></td><td><span class="row-person"><span class="row-avatar">${escapeHtml((item.owner||'').slice(0,1))}</span>${escapeHtml(item.owner||'—')}</span></td><td>${formatUpdated(item.updated)}</td></tr>`).join('') : '<tr><td class="empty-row" colspan="9">沒有符合條件的案件，試試其他關鍵字或狀態。</td></tr>';
+      document.getElementById('caseRows').innerHTML = visibleCases.length ? visibleCases.map(item => `<tr class="${highlightedCaseIds.has(item.id)?`case-row-updated ${currentRole}`:''}" data-case-id="${escapeHtml(item.id)}"><td><input type="checkbox" data-select-case="${escapeHtml(item.id)}" ${selectedCaseIds.has(item.id)?'checked':''} aria-label="選取案件 ${escapeHtml(item.id)}"></td><td><button class="case-no case-open" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button></td><td>${escapeHtml(item.orderNumber||'—')}</td><td><span class="client">${escapeHtml(item.customer)}</span><small>${escapeHtml(item.machine||'—')}</small></td><td><span class="tag ${statusClasses[item.status]||'processing'}">${statusLabels[item.status]||'處理中'}</span></td><td><span class="row-person">${escapeHtml(item.owner||'—')}</span></td><td>${formatUpdated(item.updated)}</td></tr>`).join('') : '<tr><td class="empty-row" colspan="7">沒有符合條件的案件，試試其他關鍵字或狀態。</td></tr>';
       document.getElementById('selectedCaseCount').textContent = selectedCaseIds.size ? `已選 ${selectedCaseIds.size} 筆案件` : '未選時匯出全部案件';
       document.getElementById('selectVisibleCases').checked = visibleCases.length > 0 && visibleCases.every(item=>selectedCaseIds.has(item.id));
       const rangeLabel = filteredCases.length ? `顯示 ${start + 1}–${Math.min(start + visibleCases.length, filteredCases.length)} / ${filteredCases.length} 筆案件` : '顯示 0 筆案件';
@@ -1060,15 +1064,13 @@
       document.querySelector('.panel-subtitle').textContent = `依最近更新時間排列，共 ${cases.length} 筆案件`;
       document.querySelector('.nav-count').textContent = cases.length;
       document.getElementById('metricTotal').textContent = cases.length;
-      document.getElementById('metricActive').textContent = cases.filter(item=>item.status==='processing').length;
-      document.getElementById('metricPending').textContent = cases.filter(item=>item.status==='new').length;
       document.getElementById('metricClosed').textContent = cases.filter(item=>item.status==='closed').length;
-      const attentionCount = cases.filter(isAwaitingMyAction).length;
+      const attentionCount = cases.filter(item=>item.status==='processing').length;
       document.getElementById('metricAttention').textContent = attentionCount;
-      document.getElementById('metricAttentionLabel').textContent = '待我確認/處理';
+      document.getElementById('metricAttentionLabel').textContent = '未結案件';
       const attentionMetric = document.querySelector('.metric-attention');
       attentionMetric.classList.toggle('has-action', attentionCount > 0);
-      attentionMetric.setAttribute('aria-label', attentionCount ? `待我確認或處理，共 ${attentionCount} 件` : '目前沒有待我確認或處理的案件');
+      attentionMetric.setAttribute('aria-label', attentionCount ? `未結案件，共 ${attentionCount} 件` : '目前沒有未結案件');
       renderSimilarIssues();
       renderSimilarCategoryPills();
       renderResponsibilityAnalysis();
@@ -1105,7 +1107,7 @@
       similarRows.innerHTML = visibleCases.length ? visibleCases.map(item => {
         const parts = (item.parts||[]).map(entry=>entry.name||entry.sku).filter(Boolean).join('、');
         const chips = (item.categories||[]).map(name=>`<span class="issue-chip">${escapeHtml(name)}</span>`).join('');
-        return `<tr><td><button class="case-no" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button><span class="similar-date">報修 ${formatDate(item.reportDate)}</span></td><td><span class="client">${escapeHtml(item.customer)}</span><small>${escapeHtml(item.machine)} · ${escapeHtml(item.address||'未填地址')}</small></td><td><div class="issue-summary">${escapeHtml(item.description||'未填寫故障描述')}</div><div class="issue-chips">${chips||'<span class="issue-chip">未分類</span>'}</div></td><td><div class="part-summary${parts?'':' empty'}">${escapeHtml(parts||'未記錄零件')}</div></td><td><span class="tag ${statusClasses[item.status]||'new'}">${statusLabels[item.status]||'新建'}</span></td><td><button class="outline-btn table-action" type="button" data-open-case="${escapeHtml(item.id)}">查看案件</button></td></tr>`;
+        return `<tr><td><button class="case-no" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button><span class="similar-date">報修 ${formatDate(item.reportDate)}</span></td><td><span class="client">${escapeHtml(item.customer)}</span><small>${escapeHtml(item.machine)} · ${escapeHtml(item.address||'未填地址')}</small></td><td><div class="issue-summary">${escapeHtml(item.description||'未填寫故障描述')}</div><div class="issue-chips">${chips||'<span class="issue-chip">未分類</span>'}</div></td><td><div class="part-summary${parts?'':' empty'}">${escapeHtml(parts||'未記錄零件')}</div></td><td><span class="tag ${statusClasses[item.status]||'processing'}">${statusLabels[item.status]||'處理中'}</span></td><td><button class="outline-btn table-action" type="button" data-open-case="${escapeHtml(item.id)}">查看案件</button></td></tr>`;
       }).join('') : '<tr><td class="empty-row" colspan="6">沒有符合條件的歷史案件，試試放寬搜尋條件。</td></tr>';
       similarResultCount.textContent = `找到 ${visibleCases.length} 筆相關案件`;
       const active = [];
@@ -1256,26 +1258,14 @@
       const selected = staffStatusFilter.value;
       const visible = staff.filter(item=>selected==='all' || (selected==='active' && item.active!==false) || (selected==='inactive' && item.active===false));
       staffRows.innerHTML = visible.length ? visible.map(item=>{
-        const usage = cases.filter(entry=>entry.owner===item.name).length;
+        const usage = cases.filter(entry=>entry.owner===item.name || entry.assignedTo===item.name).length;
         const position = staff.findIndex(entry=>entry.name===item.name);
         const sorting = isAdmin ? `<div class="category-actions"><button class="outline-btn" type="button" data-move-staff="${escapeHtml(item.name)}" data-move-direction="-1" ${position===0?'disabled':''} aria-label="${escapeHtml(item.name)}上移">↑</button><button class="outline-btn" type="button" data-move-staff="${escapeHtml(item.name)}" data-move-direction="1" ${position===staff.length-1?'disabled':''} aria-label="${escapeHtml(item.name)}下移">↓</button></div>` : '<span class="field-hint">—</span>';
         const actions = isAdmin ? `<button class="outline-btn" type="button" data-edit-staff="${escapeHtml(item.name)}">編輯</button><button class="outline-btn" type="button" data-toggle-staff="${escapeHtml(item.name)}">${item.active===false?'啟用':'停用'}</button>${currentRole==='admin'?`<button class="outline-btn" type="button" data-reset-staff-password="${escapeHtml(item.name)}">${item.loginEnabled?'重設密碼':'設定密碼'}</button>`:''}${usage ? '' : `<button class="outline-btn danger-btn" type="button" data-delete-staff="${escapeHtml(item.name)}">刪除</button>`}` : '<span class="field-hint">唯讀</span>';
-        const roleLabel = {admin:'管理者',sales:'業務',service:'售服'}[item.role] || '售服';
-        return `<tr><td><span class="client">${escapeHtml(item.name)}</span></td><td>${roleLabel}</td><td>${item.loginEnabled?'已設定':'尚未設定'}</td><td>${usage} 件</td><td><span class="staff-status">${item.active===false?'已停用':'啟用中'}</span></td><td>${sorting}</td><td><div class="category-actions">${actions}</div></td></tr>`;
+        return `<tr><td><span class="client">${escapeHtml(item.name)}</span></td><td>${staffLoginGroupLabel(item)}</td><td>${item.loginEnabled?'已設定':'尚未設定'}</td><td>${usage} 件</td><td><span class="staff-status">${item.active===false?'已停用':'啟用中'}</span></td><td>${sorting}</td><td><div class="category-actions">${actions}</div></td></tr>`;
       }).join('') : '<tr><td class="empty-row" colspan="7">沒有符合條件的人員。</td></tr>';
       document.getElementById('staffCount').textContent = `顯示 ${visible.length} / ${staff.length} 位人員`;
-      renderNotificationDevices();
       renderResponsibilityOptions();
-    }
-    function renderNotificationDevices() {
-      if (!notificationDeviceRows) return;
-      const roleLabel = {sales:'業務',service:'售服',admin:'管理者'};
-      notificationDeviceRows.innerHTML = notificationDevices.length ? `<div class="table-wrap"><table class="staff-table"><thead><tr><th>電腦</th><th>接收對象</th><th>狀態</th><th>最後查詢</th><th>操作</th></tr></thead><tbody>${notificationDevices.map(device=>`<tr><td>${escapeHtml(device.label)}</td><td>${roleLabel[device.recipientRole]||'—'}</td><td><span class="staff-status">${device.active?'啟用中':'已停用'}</span></td><td>${escapeHtml(formatUpdated(device.lastPolledAt)||'尚未查詢')}</td><td><button class="outline-btn ${device.active?'danger-btn':''}" type="button" data-toggle-notification-device="${escapeHtml(device.id)}" data-notification-device-active="${device.active?'false':'true'}">${device.active?'停用':'啟用'}</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="field-hint">尚未建立通知裝置。</p>';
-    }
-    async function loadNotificationDevices() {
-      if (currentRole !== 'admin') return;
-      try { const result = await apiRequest('/api/notification-devices',{method:'GET',headers:{}}); notificationDevices=result.data||[]; renderNotificationDevices(); }
-      catch (error) { notificationDeviceStatus.textContent=error.message||'無法讀取通知裝置。'; }
     }
     function renderResponsibilityOptions() {
       const panel = document.getElementById('responsibilityOptionList');
@@ -1345,7 +1335,7 @@
       document.getElementById('machine').value=card.machine;
     }
     function switchView(view) {
-      if (currentRole === 'guest' && ['masters','categories','parts','staff'].includes(view)) return;
+      if (currentRole === 'guest' && ['masters','categories','parts','staff','responsibility-options'].includes(view)) return;
       currentView = view;
       const showingSimilar = view === 'similar';
       const showingResponsibility = view === 'responsibility';
@@ -1353,15 +1343,17 @@
       const showingParts = view === 'parts';
       const showingMasters = view === 'masters';
       const showingStaff = view === 'staff';
-      overviewView.hidden = showingSimilar || showingResponsibility || showingCategories || showingParts || showingMasters || showingStaff;
+      const showingResponsibilityOptions = view === 'responsibility-options';
+      overviewView.hidden = showingSimilar || showingResponsibility || showingCategories || showingParts || showingMasters || showingStaff || showingResponsibilityOptions;
       similarIssuesView.hidden = !showingSimilar;
       responsibilityView.hidden = !showingResponsibility;
       categoryView.hidden = !showingCategories;
       partsView.hidden = !showingParts;
       mastersView.hidden = !showingMasters;
       staffView.hidden = !showingStaff;
-      pageTitle.textContent = showingSimilar ? '同類型問題' : showingResponsibility ? '責任探討' : showingCategories ? '問題類別管理' : showingParts ? '零件清單管理' : showingMasters ? '客戶與機型管理' : showingStaff ? '人員管理' : '案件總覽';
-      pageEyebrow.textContent = showingSimilar ? 'SERVICE DESK · CASE KNOWLEDGE' : showingResponsibility ? 'SERVICE DESK · RESPONSIBILITY ANALYSIS' : showingCategories || showingParts || showingMasters || showingStaff ? 'SERVICE DESK · MASTER DATA' : 'SERVICE DESK · V101.11.12';
+      responsibilityOptionsView.hidden = !showingResponsibilityOptions;
+      pageTitle.textContent = showingSimilar ? '同類型問題' : showingResponsibility ? '責任探討' : showingCategories ? '問題類別管理' : showingParts ? '零件清單管理' : showingMasters ? '客戶與機型管理' : showingStaff ? '人員管理' : showingResponsibilityOptions ? '責任歸屬管理' : '案件總覽';
+      pageEyebrow.textContent = showingSimilar ? 'SERVICE DESK · CASE KNOWLEDGE' : showingResponsibility ? 'SERVICE DESK · RESPONSIBILITY ANALYSIS' : showingCategories || showingParts || showingMasters || showingStaff || showingResponsibilityOptions ? 'SERVICE DESK · MASTER DATA' : 'SERVICE DESK · Update10-maintain';
       document.querySelectorAll('.nav-item[data-view]').forEach(button=>button.classList.toggle('active', button.dataset.view===view));
       if (showingSimilar) { renderSimilarFilterOptions(); renderSimilarIssues(); }
       if (showingResponsibility) renderResponsibilityAnalysis();
@@ -1369,6 +1361,7 @@
       if (showingParts) renderPartsManager();
       if (showingMasters) renderMasters();
       if (showingStaff) renderStaffManager();
+      if (showingResponsibilityOptions) renderResponsibilityOptions();
     }
     function casePartRowMarkup(part = {}, index = 0) {
       return `<div class="case-part-row"><span class="case-part-index" aria-label="項次">${index + 1}</span><input data-case-part="sku" aria-label="零件料號" list="casePartSkuOptions" placeholder="零件料號" value="${escapeHtml(part.sku||'')}"><input data-case-part="name" aria-label="零件名稱" placeholder="零件名稱" value="${escapeHtml(part.name||'')}"><select data-case-part="method" aria-label="處理方式"><option ${part.method==='維修'?'selected':''}>維修</option><option ${part.method==='銷售'?'selected':''}>銷售</option><option ${part.method==='更換'?'selected':''}>更換</option><option ${part.method==='借用'?'selected':''}>借用</option><option ${part.method==='退回'?'selected':''}>退回</option><option ${part.method==='待確認'?'selected':''}>待確認</option></select><input data-case-part="quantity" aria-label="數量" type="number" min="1" value="${escapeHtml(part.quantity||1)}"><button class="remove-part" type="button" data-remove-case-part aria-label="移除此零件">×</button></div>`;
@@ -1400,7 +1393,7 @@
       document.getElementById('reportDate').value = new Date().toISOString().slice(0,10);
       document.getElementById('caseCurrentTime').textContent = formatFormDateTime(new Date());
       document.getElementById('caseIsTest').checked = false;
-      const ownName = currentUserName && currentUserName !== '管理者' && staff.some(person=>person.name===currentUserName) ? currentUserName : '';
+      const ownName = currentRole === 'sales' && currentUserName && staff.some(person=>person.name===currentUserName) ? currentUserName : '';
       renderOwnerOptions(ownName);
     }
     function openForm(caseId = null) {
@@ -1486,18 +1479,10 @@
     }
     function renderMessagePanel(item) {
       const canAdd = currentRole !== 'guest';
-      const roleLabels = { admin:'管理者', sales:'業務', service:'售服' };
       const messages = item.messages || [];
-      const list = messages.length ? messages.map(message => { const canEdit = canAdd && message.authorName===currentUserName && message.authorRole===currentRole; const messageMedia = (message.attachments || []).map(file => { const url = `/api/cases/${encodeURIComponent(item.id)}/attachments/${file.id}?inline=1`; const remove = canEdit ? `<button class="message-media-delete" type="button" data-delete-message-attachment="${file.id}">移除</button>` : ''; const media = String(file.mimeType||'').startsWith('video/') ? `<div class="message-video-card"><video controls preload="metadata"><source src="${url}" type="${escapeHtml(file.mimeType)}">此瀏覽器無法預覽影片。</video><a href="${url}" target="_blank" rel="noopener" title="開啟 ${escapeHtml(file.originalName)}">▶ ${escapeHtml(file.originalName)}</a></div>` : `<a class="message-image-link" href="${url}" target="_blank" rel="noopener" title="開啟 ${escapeHtml(file.originalName)}"><img src="${url}" alt="${escapeHtml(file.originalName)}" loading="lazy"></a>`; return `<div class="message-media-item">${media}${remove}</div>`; }).join(''); return `<div class="message-item ${message.authorName===currentUserName?'mine':''}" data-message-id="${message.id}"><div class="message-meta"><strong>${escapeHtml(message.authorName||'—')}</strong><span>${escapeHtml(roleLabels[message.authorRole]||'使用者')}</span><span>${escapeHtml(formatUpdated(message.createdAt))}</span></div><p class="message-content">${escapeHtml(message.content)}</p>${messageMedia?`<div class="message-media">${messageMedia}</div><div class="message-media-note">點擊圖片可放大；影片可直接預覽或另開播放。</div>`:''}${canEdit?`<div class="message-actions"><button class="outline-btn" type="button" data-edit-message="${message.id}">編輯</button></div>`:''}</div>`; }).join('') : '<div class="inquiry-empty">尚未有留言，開始這段案件對話吧。</div>';
+      const list = messages.length ? messages.map(message => { const canEdit = canAdd && message.authorName===currentUserName && message.authorRole===currentRole; const messageMedia = (message.attachments || []).map(file => { const url = `/api/cases/${encodeURIComponent(item.id)}/attachments/${file.id}?inline=1`; const remove = canEdit ? `<button class="message-media-delete" type="button" data-delete-message-attachment="${file.id}">移除</button>` : ''; const media = String(file.mimeType||'').startsWith('video/') ? `<div class="message-video-card"><video controls preload="metadata"><source src="${url}" type="${escapeHtml(file.mimeType)}">此瀏覽器無法預覽影片。</video><a href="${url}" target="_blank" rel="noopener" title="開啟 ${escapeHtml(file.originalName)}">▶ ${escapeHtml(file.originalName)}</a></div>` : `<a class="message-image-link" href="${url}" target="_blank" rel="noopener" title="開啟 ${escapeHtml(file.originalName)}"><img src="${url}" alt="${escapeHtml(file.originalName)}" loading="lazy"></a>`; return `<div class="message-media-item">${media}${remove}</div>`; }).join(''); return `<div class="message-item ${message.authorName===currentUserName?'mine':''}" data-message-id="${message.id}"><div class="message-meta"><strong>${escapeHtml(message.authorName||'—')}</strong><span>${escapeHtml(formatUpdated(message.createdAt))}</span></div><p class="message-content">${escapeHtml(message.content)}</p>${messageMedia?`<div class="message-media">${messageMedia}</div><div class="message-media-note">點擊圖片可放大；影片可直接預覽或另開播放。</div>`:''}${canEdit?`<div class="message-actions"><button class="outline-btn" type="button" data-edit-message="${message.id}">編輯</button></div>`:''}</div>`; }).join('') : '<div class="inquiry-empty">尚未有留言，開始這段案件對話吧。</div>';
       const composer = canAdd ? '<div class="message-form-wrap"><form class="message-form" id="messageForm"><textarea id="messageContent" maxlength="5000" required placeholder="輸入留言…"></textarea><input id="messageAttachmentInput" type="file" accept="image/*,video/*" multiple hidden><button class="outline-btn" type="button" data-choose-message-attachments>＋ 附件</button><button class="primary-btn" type="submit">送出留言</button></form><div class="message-image-selection" id="messageAttachmentSelection">可選擇圖片或影片，會顯示在這則留言內。</div></div>' : '<div class="field-hint">登入後即可新增留言。</div>';
       return `<div class="detail-block"><small>案件留言</small><div class="message-list">${list}</div>${composer}</div>`;
-    }
-    function renderInquiryPanel(item) {
-      if (!(item.inquiries||[]).length) return '';
-      const list = (item.inquiries||[]).map(inquiry => {
-        return `<div class="qa-item"><small>${escapeHtml(formatUpdated(inquiry.askedAt))} · ${inquiry.createdByRole==='sales'?'業務':inquiry.createdByRole==='service'?'售服':'管理者'}新增</small><p><strong>${escapeHtml(inquiry.asker||'—')}：</strong>${escapeHtml(inquiry.question||'—')}</p><p><strong>${escapeHtml(inquiry.respondent||'待回覆')}：</strong>${escapeHtml(inquiry.answer||'尚未回覆')}</p></div>`;
-      }).join('') || '<p>尚未記錄問題或內部事項。</p>';
-      return `<div class="detail-block legacy-inquiry-block"><small>既有問答紀錄</small>${list}<div class="field-hint">歷史問答僅供查看；新的溝通請使用上方案件留言。</div></div>`;
     }
     function responsibilityReasonOptions(department, selected = '') {
       const reasons = responsibilityReasons.filter(reason=>reason.department===department && (reason.active || reason.name===selected));
@@ -1546,19 +1531,15 @@
     }
     function renderWorkflowActions(item) {
       const actions = [];
-      if (currentRole !== 'guest' && !['closed','void'].includes(item.status)) {
-        const pendingHandler = item.pendingAction || item.currentHandler;
-        if ((currentRole === 'sales' && canEditCase(item) && pendingHandler !== 'service') || (currentRole === 'admin' && pendingHandler === 'sales')) actions.push(['submit','轉交售服','workflow-primary']);
-        if ((currentRole === 'service' && pendingHandler === 'service') || (currentRole === 'admin' && pendingHandler === 'service')) actions.push(['return_to_business','轉交業務','workflow-primary']);
-        if ((currentRole === 'admin' || currentRole === 'sales' && canEditCase(item)) && pendingHandler === 'sales') actions.push(['close','結案','workflow-close']);
-      }
+      if (currentRole !== 'guest' && item.status !== 'closed') actions.push(['notify','通知群組','workflow-primary']);
+      if (item.status !== 'closed' && (currentRole === 'admin' || currentRole === 'sales' && canEditCase(item))) actions.push(['close','結案','workflow-close']);
       document.getElementById('workflowActions').innerHTML = actions.map(([action,label,variant])=>`<button class="${variant==='workflow-primary'?'primary-btn':'outline-btn'} ${variant||''}" type="button" data-transfer="${action}">${label}</button>`).join('');
       document.querySelector('.detail-workflow-group').hidden = actions.length === 0;
       document.getElementById('editCase').hidden = !(currentRole === 'admin' || currentRole === 'sales' && canEditCase(item));
       document.getElementById('deleteCase').hidden = currentRole !== 'admin';
     }
     function renderCasePartsPanel(item) {
-      const editable = canEditCase(item) && !['closed','void'].includes(item.status);
+      const editable = canEditCase(item) && item.status !== 'closed';
       const rows = (item.parts||[]).map(casePartRowMarkup).join('');
       if (!editable) {
         const list = (item.parts||[]).length ? `<div class="table-wrap"><table class="detail-parts"><thead><tr><th>項次</th><th>料號</th><th>零件</th><th>方式</th><th>數量</th></tr></thead><tbody>${item.parts.map((part,index)=>`<tr><td>${index + 1}</td><td>${escapeHtml(part.sku||'—')}</td><td>${escapeHtml(part.name||'—')}</td><td>${escapeHtml(part.method||'—')}</td><td>${escapeHtml(part.quantity)}</td></tr>`).join('')}</tbody></table></div>` : '<p>尚未記錄零件。</p>';
@@ -1574,10 +1555,11 @@
       activeDetailId = caseId;
       document.getElementById('detailTitle').textContent = `${item.customer} · ${item.machine}`;
       document.getElementById('detailCaseNo').textContent = item.id;
-      document.getElementById('detailHeaderSummary').innerHTML = `<span><small>案件狀態</small><strong>${escapeHtml(statusLabels[item.status]||item.status)}</strong></span><span><small>目前處理方</small><strong>${escapeHtml(handlerLabel(item))}</strong></span><span class="${pendingActionClass(item)}"><small>待辦</small><strong>${escapeHtml(pendingActionLabel(item))}</strong></span><span><small>提案者</small><strong>${escapeHtml(item.owner||'—')}</strong></span>`;
+      document.getElementById('detailHeaderSummary').innerHTML = `<span><small>案件狀態</small><strong>${escapeHtml(statusLabels[item.status]||item.status)}</strong></span><span><small>提案者</small><strong>${escapeHtml(item.owner||'—')}</strong></span>`;
       const parts = renderCasePartsPanel(item);
       const messages = renderMessagePanel(item);
-      const inquiries = renderInquiryPanel(item);
+      const assignmentOptions = staff.filter(person=>person.active!==false).map(person=>`<option value="${escapeHtml(person.name)}" ${person.name===(item.assignedTo||item.owner)?'selected':''}>${escapeHtml(person.name)}</option>`).join('');
+      const assignmentPanel = currentRole === 'admin' ? `<div class="detail-block"><small>目前負責人（僅管理員可改派）</small><div class="settings-row"><label><select id="caseAssignee">${assignmentOptions}</select></label><button class="outline-btn" type="button" id="saveCaseAssignee">儲存負責人</button></div></div>` : '';
       const summaryItems = [
         ['訂單號碼',item.orderNumber],['出廠日期',item.manufacturedDate],['保修卡號',item.warranty],['客戶聯絡人',item.contact],
         ['聯絡電話',item.phone],['Email',item.email],['報修日期',item.reportDate],['服務日期',item.serviceDate]
@@ -1591,7 +1573,7 @@
       const returnReason = item.returnReason ? `<div class="detail-block"><small>退回售服原因</small><p>${escapeHtml(item.returnReason)}</p></div>` : '';
       document.getElementById('detailSummaryOverlay').innerHTML = summary;
       const focusPanel = `<div class="detail-focus-panel">${descriptionPanel}${messages}</div>`;
-      document.getElementById('detailContent').innerHTML = `<div class="detail-layout"><div class="detail-column">${focusPanel}${inquiries}</div><div class="detail-column"><div id="detailAttachments"></div>${parts}${handlingPanel}${categoriesPanel}${renderResponsibilityPanel(item)}${returnReason}</div></div>`;
+      document.getElementById('detailContent').innerHTML = `<div class="detail-layout"><div class="detail-column">${focusPanel}</div><div class="detail-column">${assignmentPanel}<div id="detailAttachments"></div>${parts}${handlingPanel}${categoriesPanel}${renderResponsibilityPanel(item)}${returnReason}</div></div>`;
       const summaryToggle = document.getElementById('toggleDetailSummary');
       summaryToggle.setAttribute('aria-expanded','false');
       summaryToggle.textContent = '基本資料　⌄';
@@ -1628,12 +1610,10 @@
       const item = cases.find(entry => entry.id === caseId);
       if (!item) return;
       const parts = (item.parts||[]).length ? `<table class="print-parts"><thead><tr><th>項次</th><th>料號</th><th>零件名稱</th><th>處理方式</th><th>數量</th></tr></thead><tbody>${item.parts.map((part,index)=>`<tr><td>${index + 1}</td><td>${escapeHtml(part.sku||'—')}</td><td>${escapeHtml(part.name||'—')}</td><td>${escapeHtml(part.method||'—')}</td><td>${escapeHtml(part.quantity||'—')}</td></tr>`).join('')}</tbody></table>` : '<p>未記錄零件。</p>';
-      const inquiryPrint = (item.inquiries||[]).length ? `<table class="print-parts"><thead><tr><th>時間</th><th>詢問人</th><th>詢問對象</th><th>詢問內容</th><th>回覆</th></tr></thead><tbody>${item.inquiries.map(inquiry=>`<tr><td>${escapeHtml(formatUpdated(inquiry.askedAt))}</td><td>${escapeHtml(inquiry.asker||'—')}</td><td>${escapeHtml(inquiry.respondent||'—')}</td><td>${escapeHtml(inquiry.question||'—')}</td><td>${escapeHtml(inquiry.answer||'—')}</td></tr>`).join('')}</tbody></table>` : '<p>未記錄詢問過程。</p>';
-      const messageRoleLabels = { admin:'管理者', sales:'業務', service:'售服' };
-      const messagePrint = (item.messages||[]).length ? `<table class="print-parts"><thead><tr><th>時間</th><th>留言者</th><th>角色</th><th>留言內容</th></tr></thead><tbody>${item.messages.map(message=>`<tr><td>${escapeHtml(formatUpdated(message.createdAt))}</td><td>${escapeHtml(message.authorName||'—')}</td><td>${escapeHtml(messageRoleLabels[message.authorRole]||'使用者')}</td><td>${escapeHtml(message.content||'—')}</td></tr>`).join('')}</tbody></table>` : '<p>未記錄案件留言。</p>';
+      const messagePrint = (item.messages||[]).length ? `<table class="print-parts message-print-table"><colgroup><col class="message-print-time"><col class="message-print-author"><col></colgroup><thead><tr><th>時間</th><th>留言者</th><th>留言內容</th></tr></thead><tbody>${item.messages.map(message=>`<tr><td>${escapeHtml(formatUpdated(message.createdAt))}</td><td>${escapeHtml(message.authorName||'—')}</td><td>${escapeHtml(message.content||'—')}</td></tr>`).join('')}</tbody></table>` : '<p>未記錄案件留言。</p>';
       document.getElementById('printTitle').textContent = `${item.customer} · ${item.machine}`;
-      document.getElementById('printHeaderMeta').innerHTML = `${escapeHtml(item.id)}<br>列印時間 ${escapeHtml(formatUpdated(new Date().toISOString()))}`;
-      document.getElementById('printContent').innerHTML = `<div class="print-meta-grid"><div class="print-meta-item"><small>客戶名稱</small><strong>${escapeHtml(item.customer||'—')}</strong></div><div class="print-meta-item"><small>機台型號</small><strong>${escapeHtml(item.machine||'—')}</strong></div><div class="print-meta-item"><small>案件狀態</small><strong>${escapeHtml(statusLabels[item.status]||'新建')}</strong></div><div class="print-meta-item"><small>提案者</small><strong>${escapeHtml(item.owner||'—')}</strong></div><div class="print-meta-item"><small>訂單號碼</small><strong>${escapeHtml(item.orderNumber||'—')}</strong></div><div class="print-meta-item"><small>出廠日期</small><strong>${escapeHtml(item.manufacturedDate||'—')}</strong></div><div class="print-meta-item"><small>改善單位</small><strong>${escapeHtml(item.improvementUnit||'—')}</strong></div><div class="print-meta-item"><small>聯絡人</small><strong>${escapeHtml(item.contact||'—')}</strong></div><div class="print-meta-item"><small>聯絡電話</small><strong>${escapeHtml(item.phone||'—')}</strong></div><div class="print-meta-item"><small>維修地址</small><strong>${escapeHtml(item.address||'—')}</strong></div><div class="print-meta-item"><small>保修卡號</small><strong>${escapeHtml(item.warranty||'—')}</strong></div><div class="print-meta-item"><small>報修日期</small><strong>${escapeHtml(item.reportDate||'—')}</strong></div><div class="print-meta-item"><small>服務日期</small><strong>${escapeHtml(item.serviceDate||'—')}</strong></div></div><section class="print-section"><h3>問題類別</h3><div class="print-category-list">${(item.categories||[]).map(category=>`<span class="print-category">${escapeHtml(category)}</span>`).join('')||'<span>尚未分類</span>'}</div></section><section class="print-section"><h3>故障描述</h3><p>${escapeHtml(item.description||'—')}</p></section><section class="print-section"><h3>處理情況</h3><p>${escapeHtml(item.handling||'尚未填寫')}</p></section><section class="print-section"><h3>案件留言</h3>${messagePrint}</section><section class="print-section"><h3>詢問紀錄</h3>${inquiryPrint}</section><section class="print-section"><h3>零件修售清單</h3>${parts}</section>`;
+      document.getElementById('printHeaderMeta').innerHTML = `<span>案件：${escapeHtml(item.id)}</span><span>案件狀態：${escapeHtml(statusLabels[item.status]||'處理中')}</span><span>提案者：${escapeHtml(item.owner||'—')}</span><span>列印時間 ${escapeHtml(formatUpdated(new Date().toISOString()))}</span>`;
+      document.getElementById('printContent').innerHTML = `<div class="print-meta-grid"><div class="print-meta-item"><small>客戶名稱</small><strong>${escapeHtml(item.customer||'—')}</strong></div><div class="print-meta-item"><small>機台型號</small><strong>${escapeHtml(item.machine||'—')}</strong></div><div class="print-meta-item"><small>訂單號碼</small><strong>${escapeHtml(item.orderNumber||'—')}</strong></div><div class="print-meta-item"><small>出廠日期</small><strong>${escapeHtml(item.manufacturedDate||'—')}</strong></div><div class="print-meta-item"><small>保修卡號</small><strong>${escapeHtml(item.warranty||'—')}</strong></div><div class="print-meta-item"><small>報修日期</small><strong>${escapeHtml(item.reportDate||'—')}</strong></div><div class="print-meta-item"><small>服務日期</small><strong>${escapeHtml(item.serviceDate||'—')}</strong></div><div class="print-meta-item print-meta-address"><small>維修地址</small><strong>${escapeHtml(item.address||'—')}</strong></div><div class="print-meta-item"><small>聯絡人</small><strong>${escapeHtml(item.contact||'—')}</strong></div><div class="print-meta-item"><small>聯絡電話</small><strong>${escapeHtml(item.phone||'—')}</strong></div><div class="print-meta-item"><small>聯絡信箱</small><strong>${escapeHtml(item.email||'—')}</strong></div></div><section class="print-section"><h3>問題類別</h3><div class="print-category-list">${(item.categories||[]).map(category=>`<span class="print-category">${escapeHtml(category)}</span>`).join('')||'<span>尚未分類</span>'}</div></section><section class="print-section"><h3>故障描述</h3><p>${escapeHtml(item.description||'—')}</p></section><section class="print-section"><h3>處理情況</h3><p>${escapeHtml(item.handling||'尚未填寫')}</p></section><section class="print-section"><h3>案件留言</h3>${messagePrint}</section><section class="print-section"><h3>零件修售清單</h3>${parts}</section>`;
       printBackdrop.classList.add('open');
     }
     function openCategoryForm(categoryName = null) {
@@ -1711,15 +1691,27 @@
       document.getElementById('staffModalTitle').textContent = name ? '編輯人員' : '新增人員';
       document.getElementById('saveStaff').textContent = name ? '儲存修改' : '新增人員';
       document.getElementById('staffActive').checked = true;
-      document.getElementById('staffRole').value = 'service';
+      document.getElementById('staffLoginGroup').value = 'service';
       if (name) {
         const item = staff.find(entry=>entry.name===name);
         if (!item) return;
         document.getElementById('staffName').value = item.name;
-        document.getElementById('staffRole').value = item.role || 'service';
+        document.getElementById('staffLoginGroup').value = staffLoginGroup(item);
         document.getElementById('staffActive').checked = item.active !== false;
       }
       staffModal.classList.add('open');
+    }
+    function renderLoginPeople() {
+      const grid = document.getElementById('loginNameGrid');
+      const groups = [
+        {key:'admin',label:'管理者'},
+        {key:'service',label:'售服'},
+        {key:'domestic-sales',label:'國內業務'},
+        {key:'foreign-sales',label:'國外業務'}
+      ];
+      const selected = groups.find(group => group.key === activeLoginDepartment);
+      const people = selected ? loginPeople.filter(person => staffLoginGroup(person) === selected.key) : [];
+      grid.innerHTML = `<div class="login-department-tabs">${groups.map(group=>`<button class="login-department-tab${activeLoginDepartment===group.key?' active':''}" type="button" data-login-department="${group.key}">${group.label}</button>`).join('')}</div>${selected ? `<section class="login-name-group"><h3>${selected.label}</h3>${people.length ? `<div class="login-name-grid">${people.map(person=>`<button class="login-name-choice" type="button" data-login-name="${escapeHtml(person.name)}" aria-label="選擇${escapeHtml(person.name)}（${selected.label}）">${escapeHtml(person.name)}</button>`).join('')}</div>` : '<span class="field-hint">此部門尚未設定可登入人員。</span>'}</section>` : '<p class="login-name-prompt">請先選擇部門，再顯示對應人員。</p>'}`;
     }
     document.getElementById('openModal').addEventListener('click', () => currentRole === 'guest' ? document.getElementById('loginButton').click() : openForm());
     document.getElementById('loginButton').addEventListener('click',async()=>{
@@ -1728,19 +1720,26 @@
       const picker=document.getElementById('loginName');
       const grid=document.getElementById('loginNameGrid');
       picker.value='';
+      activeLoginDepartment='';
       grid.textContent='載入人員中…';
       loginBackdrop.classList.add('open');
       try {
         const result=await apiRequest('/api/login-names',{method:'GET',headers:{}});
-        const people=result.data||[];
-        grid.innerHTML=people.length ? people.map(person=>`<button class="login-name-choice" type="button" data-login-name="${escapeHtml(person.name)}" aria-label="選擇${escapeHtml(person.name)}（${person.role==='admin'?'管理者':person.role==='sales'?'業務':'售服'}）">${escapeHtml(person.name)}</button>`).join('') : '<span class="field-hint">目前沒有可登入的人員。</span>';
+        loginPeople=result.data||[];
+        grid.innerHTML=loginPeople.length ? '' : '<span class="field-hint">目前沒有可登入的人員。</span>';
+        if (loginPeople.length) renderLoginPeople();
       } catch(error) { loginStatus.textContent=error.message||'無法載入人員名單。'; }
     });
     document.getElementById('logoutButton').addEventListener('click',()=>logoutAdmin().catch(error=>alert(error.message)));
+    const changePasswordBackdrop = document.getElementById('changePasswordBackdrop');
+    document.getElementById('changePasswordButton').addEventListener('click',()=>{ document.getElementById('changePasswordForm').reset(); document.getElementById('changePasswordStatus').textContent=''; changePasswordBackdrop.classList.add('open'); });
+    document.getElementById('closeChangePassword').addEventListener('click',()=>changePasswordBackdrop.classList.remove('open'));
+    document.getElementById('cancelChangePassword').addEventListener('click',()=>changePasswordBackdrop.classList.remove('open'));
+    document.getElementById('changePasswordForm').addEventListener('submit',async event=>{ event.preventDefault(); const currentPassword=document.getElementById('currentPassword').value; const newPassword=document.getElementById('newPassword').value; const confirmPassword=document.getElementById('confirmPassword').value; const status=document.getElementById('changePasswordStatus'); if (!/^\d{8}$/.test(newPassword)) { status.textContent='新密碼必須是 8 位數字。'; return; } if (newPassword!==confirmPassword) { status.textContent='兩次輸入的新密碼不一致。'; return; } status.textContent='修改中…'; try { await apiRequest('/api/password/change',{method:'POST',body:JSON.stringify({currentPassword,newPassword})}); changePasswordBackdrop.classList.remove('open'); alert('密碼已修改，請使用新密碼重新登入。'); await logoutAdmin(); } catch(error) { status.textContent=error.message||'密碼修改失敗。'; } });
     document.getElementById('closeLogin').addEventListener('click',()=>loginBackdrop.classList.remove('open'));
     document.getElementById('cancelLogin').addEventListener('click',()=>loginBackdrop.classList.remove('open'));
     loginBackdrop.addEventListener('click',event=>{if(event.target===loginBackdrop) loginBackdrop.classList.remove('open');});
-    document.getElementById('loginNameGrid').addEventListener('click',event=>{const button=event.target.closest('[data-login-name]');if(!button)return;document.getElementById('loginName').value=button.dataset.loginName;document.querySelectorAll('.login-name-choice').forEach(choice=>choice.classList.toggle('selected',choice===button));loginStatus.textContent='';document.getElementById('adminPassword').focus();});
+    document.getElementById('loginNameGrid').addEventListener('click',event=>{const departmentButton=event.target.closest('[data-login-department]');if(departmentButton){activeLoginDepartment=departmentButton.dataset.loginDepartment;document.getElementById('loginName').value='';loginStatus.textContent='';renderLoginPeople();return;}const button=event.target.closest('[data-login-name]');if(!button)return;document.getElementById('loginName').value=button.dataset.loginName;document.querySelectorAll('.login-name-choice').forEach(choice=>choice.classList.toggle('selected',choice===button));loginStatus.textContent='';document.getElementById('adminPassword').focus();});
     loginForm.addEventListener('submit',async event=>{event.preventDefault();const name=document.getElementById('loginName').value;if(!name){loginStatus.textContent='請先選擇姓名。';return;}loginStatus.textContent='登入中…';try{await loginAdmin(document.getElementById('adminPassword').value,name);loginBackdrop.classList.remove('open');}catch(error){loginStatus.textContent=error.message||'登入失敗。';}});
     document.querySelectorAll('.nav-item[data-view]').forEach(button=>button.addEventListener('click',()=>switchView(button.dataset.view)));
     document.getElementById('openDataModal').addEventListener('click',async()=>{setDataStatus('');dataModal.classList.add('open');await refreshTestCaseCount();});
@@ -1791,7 +1790,7 @@
       const dateCode = (reportDate||now.toISOString().slice(0,10)).replaceAll('-','');
       const nextId = editingId || `SV-${dateCode}-${String(cases.filter(item=>item.id.startsWith(`SV-${dateCode}-`)).length+1).padStart(3,'0')}`;
       const existingItem = editingId ? cases.find(entry=>entry.id===editingId) : null;
-      const item = {id:nextId,customer:document.getElementById('customer').value.trim(),machine:document.getElementById('machine').value.trim(),contact:document.getElementById('contact').value.trim(),phone:document.getElementById('phone').value.trim(),email:document.getElementById('email').value.trim(),address:document.getElementById('address').value.trim(),warranty:document.getElementById('warranty').value.trim(),orderNumber:document.getElementById('orderNumber').value.trim(),manufacturedDate:document.getElementById('manufacturedDate').value,improvementUnit:editingId ? existingItem?.improvementUnit || '' : '',reportDate,serviceDate:document.getElementById('serviceDate').value,owner:document.getElementById('owner').value,status:editingId ? existingItem?.status || 'new' : 'new',currentHandler:editingId ? existingItem?.currentHandler || 'service' : 'service',pendingAction:editingId ? existingItem?.pendingAction || '' : 'service',isTest:document.getElementById('caseIsTest').checked,categories:editingId ? existingItem?.categories || [] : [],description:document.getElementById('description').value.trim(),handling:editingId ? existingItem?.handling || '' : '',inquiries:editingId ? existingItem?.inquiries || [] : [],messages:editingId ? existingItem?.messages || [] : [],parts:editingId ? existingItem?.parts || [] : [],updated:now.toISOString()};
+      const item = {id:nextId,customer:document.getElementById('customer').value.trim(),machine:document.getElementById('machine').value.trim(),contact:document.getElementById('contact').value.trim(),phone:document.getElementById('phone').value.trim(),email:document.getElementById('email').value.trim(),address:document.getElementById('address').value.trim(),warranty:document.getElementById('warranty').value.trim(),orderNumber:document.getElementById('orderNumber').value.trim(),manufacturedDate:document.getElementById('manufacturedDate').value,improvementUnit:editingId ? existingItem?.improvementUnit || '' : '',reportDate,serviceDate:document.getElementById('serviceDate').value,owner:document.getElementById('owner').value,status:editingId ? existingItem?.status || 'processing' : 'processing',currentHandler:editingId ? existingItem?.currentHandler || 'service' : 'service',pendingAction:editingId ? existingItem?.pendingAction || '' : 'service',isTest:document.getElementById('caseIsTest').checked,categories:editingId ? existingItem?.categories || [] : [],description:document.getElementById('description').value.trim(),handling:editingId ? existingItem?.handling || '' : '',inquiries:editingId ? existingItem?.inquiries || [] : [],messages:editingId ? existingItem?.messages || [] : [],parts:editingId ? existingItem?.parts || [] : [],updated:now.toISOString()};
       if (currentRole === 'sales' || currentRole === 'service') {
         try {
           const url = editingId ? `/api/cases/${encodeURIComponent(editingId)}/edit` : '/api/cases';
@@ -1856,11 +1855,16 @@
       const button = event.target.closest('[data-transfer]');
       if (!button || !activeDetailId) return;
       if (button.dataset.transfer === 'close') { openCloseCaseDialog(); return; }
+      button.disabled = true;
+      button.textContent = '通知中…';
       try {
-        await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/transition`,{method:'POST',body:JSON.stringify({action:button.dataset.transfer})});
-        await loadState();
-        openDetail(activeDetailId);
-      } catch (error) { alert(error.message||'案件轉交失敗。'); }
+        await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/notify`,{method:'POST',body:'{}'});
+        alert('已通知 LINE 群組。\n按「確認」返回案件總覽。');
+        detailBackdrop.classList.remove('open');
+        activeDetailId = null;
+        switchView('overview');
+        renderCases();
+      } catch (error) { button.disabled = false; button.textContent = '通知群組'; alert(error.message||'通知群組失敗。'); }
     });
     document.getElementById('closeCaseDialog').addEventListener('click',()=>closeCaseBackdrop.classList.remove('open'));
     document.getElementById('cancelCloseCase').addEventListener('click',()=>closeCaseBackdrop.classList.remove('open'));
@@ -2107,6 +2111,7 @@
     similarRows.addEventListener('click', event => { const button=event.target.closest('[data-open-case]'); if(button) openDetail(button.dataset.openCase); });
     document.getElementById('closeDetail').addEventListener('click',()=>detailBackdrop.classList.remove('open'));
     document.getElementById('doneDetail').addEventListener('click',()=>detailBackdrop.classList.remove('open'));
+    document.getElementById('detailContent').addEventListener('click',async event=>{ const button=event.target.closest('#saveCaseAssignee'); if (!button || !activeDetailId) return; button.disabled=true; try { await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/assign`,{method:'PUT',body:JSON.stringify({assignedTo:document.getElementById('caseAssignee').value})}); await loadState(); openDetail(activeDetailId); } catch(error) { alert(error.message||'改派失敗。'); button.disabled=false; } });
     document.getElementById('deleteCase').addEventListener('click',async()=>{
       const item = cases.find(entry=>entry.id===activeDetailId);
       if (!item) return;
@@ -2324,6 +2329,19 @@
       persist(); renderMasters(); machineModal.classList.remove('open');
     });
     document.getElementById('openStaffModal').addEventListener('click',()=>openStaffForm());
+    adminProfileForm.addEventListener('submit',async event=>{
+      event.preventDefault();
+      const name=adminProfileName.value.trim();
+      if (!name) return;
+      adminProfileStatus.textContent='儲存中…';
+      try {
+        const result=await apiRequest('/api/admin-profile',{method:'PUT',body:JSON.stringify({name})});
+        currentUserName=result.data.name;
+        adminProfileName.value=currentUserName;
+        adminProfileStatus.textContent='系統管理者名稱已更新。';
+        updatePermissions();
+      } catch (error) { adminProfileStatus.textContent=error.message||'無法更新系統管理者名稱。'; }
+    });
     document.getElementById('closeStaffModal').addEventListener('click',()=>staffModal.classList.remove('open'));
     document.getElementById('cancelStaffModal').addEventListener('click',()=>staffModal.classList.remove('open'));
     staffModal.addEventListener('click',event=>{if(event.target===staffModal) staffModal.classList.remove('open');});
@@ -2331,14 +2349,16 @@
       event.preventDefault();
       const name = document.getElementById('staffName').value.trim();
       const active = document.getElementById('staffActive').checked;
-      const role = document.getElementById('staffRole').value;
+      const loginGroup = document.getElementById('staffLoginGroup').value;
+      const role = loginGroup === 'admin' ? 'admin' : loginGroup === 'service' ? 'service' : 'sales';
+      const salesScope = loginGroup === 'foreign-sales' ? 'foreign' : 'domestic';
       if (!name) return;
       if (staff.some(item=>item.name.toLocaleLowerCase()===name.toLocaleLowerCase() && item.name!==editingStaffName)) { alert('這位售服人員已經存在。'); return; }
       if (editingStaffName) {
         const oldName = editingStaffName;
-        staff = staff.map(item=>item.name===oldName?{...item,name,role,active}:item);
-        if (oldName !== name) cases = cases.map(item=>item.owner===oldName?{...item,owner:name}:item);
-      } else staff.push({name,role,active,sortOrder:staff.length+1});
+        staff = staff.map(item=>item.name===oldName?{...item,name,role,salesScope,active}:item);
+        if (oldName !== name) cases = cases.map(item=>({...item,owner:item.owner===oldName?name:item.owner,assignedTo:item.assignedTo===oldName?name:item.assignedTo}));
+      } else staff.push({name,role,salesScope,active,sortOrder:staff.length+1});
       persist(); renderOwnerOptions(); renderStaffManager(); renderCases(); staffModal.classList.remove('open');
     });
     staffRows.addEventListener('click',async event=>{
@@ -2357,10 +2377,10 @@
       }
       if (resetPasswordButton) {
         const name = resetPasswordButton.dataset.resetStaffPassword;
-        const password = prompt(`請為「${name}」設定新的臨時密碼（至少 8 個字元）。\n系統不會顯示舊密碼。`);
+        const password = prompt(`請為「${name}」設定新的密碼（8 位數字）。\n系統不會顯示舊密碼。`);
         if (password === null) return;
-        if (password.length < 8) { alert('密碼至少需要 8 個字元。'); return; }
-        apiRequest(`/api/staff/${encodeURIComponent(name)}/password`,{method:'PUT',body:JSON.stringify({password})}).then(async()=>{document.getElementById('passwordStatus').textContent=`「${name}」的個人密碼已設定。`;await loadState();renderStaffManager();}).catch(error=>alert(error.message||'密碼設定失敗。'));
+        if (!/^\d{8}$/.test(password)) { alert('密碼必須是 8 位數字。'); return; }
+        apiRequest(`/api/staff/${encodeURIComponent(name)}/password`,{method:'PUT',body:JSON.stringify({password})}).then(async()=>{await loadState();renderStaffManager();alert(`「${name}」的個人密碼已設定。`);}).catch(error=>alert(error.message||'密碼設定失敗。'));
         return;
       }
       if (editButton) { openStaffForm(editButton.dataset.editStaff); return; }
@@ -2372,40 +2392,12 @@
       }
       if (deleteButton) {
         const name = deleteButton.dataset.deleteStaff;
-        if (cases.some(item=>item.owner===name)) { alert('已有案件使用這位人員，請改用停用。'); return; }
+        if (cases.some(item=>item.owner===name || item.assignedTo===name)) { alert('已有案件使用這位人員，請改用停用。'); return; }
         if (!confirm(`確定要刪除售服人員「${name}」嗎？`)) return;
         staff = staff.filter(item=>item.name!==name);
         persist(); renderOwnerOptions(); renderStaffManager();
       }
     });
-    notificationDeviceForm.addEventListener('submit',async event=>{
-      event.preventDefault();
-      const label = document.getElementById('notificationDeviceLabel').value.trim();
-      const recipientRole = document.getElementById('notificationDeviceRole').value;
-      if (!label) return;
-      notificationDeviceStatus.textContent='建立中…';
-      try {
-        const result = await apiRequest('/api/notification-devices',{method:'POST',body:JSON.stringify({label,recipientRole})});
-        document.getElementById('notificationDeviceLabel').value='';
-        notificationDeviceStatus.innerHTML=`請立即複製此裝置憑證到該電腦的安裝程式；關閉或重新整理後將不會再顯示：<br><code>${escapeHtml(result.data.token)}</code>`;
-        await loadNotificationDevices();
-      } catch (error) { notificationDeviceStatus.textContent=error.message||'建立通知裝置失敗。'; }
-    });
-    notificationDeviceRows.addEventListener('click',async event=>{
-      const button = event.target.closest('[data-toggle-notification-device]');
-      if (!button) return;
-      const active = button.dataset.notificationDeviceActive === 'true';
-      if (!active && !confirm('確定要停用這台通知電腦嗎？它將無法再取得新通知。')) return;
-      try { await apiRequest(`/api/notification-devices/${encodeURIComponent(button.dataset.toggleNotificationDevice)}`,{method:'PUT',body:JSON.stringify({active})}); await loadNotificationDevices(); }
-      catch (error) { alert(error.message||'更新通知裝置失敗。'); }
-    });
-    document.querySelectorAll('[data-password-role]').forEach(button=>button.addEventListener('click',async()=>{
-      const role = button.dataset.passwordRole;
-      const input = document.getElementById(`${role}Password`);
-      if (input.value.length < 8) { document.getElementById('passwordStatus').textContent = '密碼至少需要 8 個字元。'; return; }
-      try { await apiRequest(`/api/passwords/${role}`,{method:'PUT',body:JSON.stringify({password:input.value})}); input.value=''; document.getElementById('passwordStatus').textContent = `${role==='sales'?'業務':'售服'}共用密碼已更新。`; }
-      catch (error) { document.getElementById('passwordStatus').textContent = error.message; }
-    }));
     document.getElementById('responsibilityOptionForm').addEventListener('submit',async event=>{
       event.preventDefault();
       const department = document.getElementById('responsibilityDepartmentName').value.trim();
@@ -2454,7 +2446,7 @@
       if (await persist()) renderResponsibilityOptions();
     });
     document.getElementById('editCase').addEventListener('click',()=>{const id=activeDetailId;detailBackdrop.classList.remove('open');openForm(id);});
-    document.addEventListener('keydown', event => { if(event.key==='Escape'){modal.classList.remove('open');detailBackdrop.classList.remove('open');closeCaseBackdrop.classList.remove('open');printBackdrop.classList.remove('open');categoryModal.classList.remove('open');groupModal.classList.remove('open');partModal.classList.remove('open');customerModal.classList.remove('open');machineModal.classList.remove('open');staffModal.classList.remove('open');dataModal.classList.remove('open');loginBackdrop.classList.remove('open');} });
+    document.addEventListener('keydown', event => { if(event.key==='Escape'){modal.classList.remove('open');detailBackdrop.classList.remove('open');closeCaseBackdrop.classList.remove('open');printBackdrop.classList.remove('open');categoryModal.classList.remove('open');groupModal.classList.remove('open');partModal.classList.remove('open');customerModal.classList.remove('open');machineModal.classList.remove('open');staffModal.classList.remove('open');dataModal.classList.remove('open');loginBackdrop.classList.remove('open');changePasswordBackdrop.classList.remove('open');} });
     metrics.addEventListener('click',event=>{
       const queueButton = event.target.closest('[data-queue-filter]');
       if (queueButton) {

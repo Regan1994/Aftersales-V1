@@ -70,21 +70,26 @@ test('shared case permissions, business administration, simplified workflow, exp
   const admin = await login('admin','admin-test-password');
   const sales = await login('sales','sales-test-password');
   const service = await login('service','service-test-password');
+  assert.equal((await api('GET','/api/admin-profile',undefined,admin)).data.data.name,'管理者');
+  const renamedAdmin = await api('PUT','/api/admin-profile',{ name:'系統主管' },admin);
+  assert.equal(renamedAdmin.status,200);
+  assert.equal(renamedAdmin.data.data.name,'系統主管');
   const initial = await api('GET','/api/state');
   const master = { ...initial.data.data,
-    staff: [{ name:'王業務',role:'sales',active:true },{ name:'李售服',role:'service',active:true }],
+    staff: [{ name:'王業務',role:'sales',salesScope:'foreign',active:true },{ name:'李售服',role:'service',active:true }],
     categories: [{ name:'異音',group:'待確認',pending:false }],
     responsibilityDepartments: [{ name:'品保',active:true },{ name:'製造',active:true }],
     responsibilityReasons: [{ department:'品保',name:'檢驗不足',active:true },{ department:'製造',name:'裝配疏失',active:true }]
   };
   assert.equal((await api('PUT','/api/state',{ ...master,revision:initial.data.revision },admin)).status,200);
-  assert.equal((await api('PUT','/api/staff/%E7%8E%8B%E6%A5%AD%E5%8B%99/password',{ password:'sales-person-password' },admin)).status,200);
-  assert.equal((await api('PUT','/api/staff/%E6%9D%8E%E5%94%AE%E6%9C%8D/password',{ password:'service-person-password' },admin)).status,200);
+  assert.equal((await api('PUT','/api/staff/%E7%8E%8B%E6%A5%AD%E5%8B%99/password',{ password:'12345678' },admin)).status,200);
+  assert.equal((await api('PUT','/api/staff/%E6%9D%8E%E5%94%AE%E6%9C%8D/password',{ password:'87654321' },admin)).status,200);
   assert.equal((await api('PUT','/api/staff/%E7%8E%8B%E6%A5%AD%E5%8B%99/password',{ password:'short' },admin)).status,400);
   const names = await api('GET','/api/login-names');
-  assert.ok(names.data.data.some(person=>person.name==='王業務' && person.role==='sales'));
+  assert.equal(names.data.data[0].name,'系統主管');
+  assert.ok(names.data.data.some(person=>person.name==='王業務' && person.role==='sales' && person.salesScope==='foreign'));
   assert.deepEqual(names.data.data.slice(1).map(person=>person.name),['王業務','李售服']);
-  const namedLogin = await api('POST','/api/login',{ name:'王業務',password:'sales-person-password' });
+  const namedLogin = await api('POST','/api/login',{ name:'王業務',password:'12345678' });
   assert.equal(namedLogin.status,200);
   assert.equal(namedLogin.data.name,'王業務');
   const personalSales = namedLogin.headers.get('set-cookie').split(';')[0];
@@ -98,8 +103,8 @@ test('shared case permissions, business administration, simplified workflow, exp
   assert.equal(created.data.data.pendingAction,'service');
   assert.equal((await api('PUT',`/api/cases/${item.id}/edit`,{ ...item,description:'不應修改他人案件' },sales)).status,403);
   assert.equal((await api('POST','/api/cases',{ ...item,categories:['私自新增類別'] },sales)).status,400);
-  assert.equal((await api('GET',`/api/cases/${item.id}`,undefined,sales)).data.data.status,'new');
-  assert.equal((await api('GET',`/api/cases/${item.id}`,undefined,service)).data.data.status,'new');
+  assert.equal((await api('GET',`/api/cases/${item.id}`,undefined,sales)).data.data.status,'processing');
+  assert.equal((await api('GET',`/api/cases/${item.id}`,undefined,service)).data.data.status,'processing');
   assert.equal((await api('GET',`/api/cases/${item.id}`,undefined,sales)).data.data.currentHandler,'service');
   assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'return_to_business' },service)).status,200);
   assert.equal((await api('GET',`/api/cases/${item.id}`)).data.data.status,'processing');
@@ -263,16 +268,21 @@ test('shared case permissions, business administration, simplified workflow, exp
     assert.deepEqual(await app.sendLineNotification({ id:item.id,customer:item.customer },{ authorRole:'service',authorName:'李售服',content:'已完成現場確認。' }),{ sent:true });
     assert.equal(lineRequest.url,'https://api.line.me/v2/bot/message/push');
     assert.equal(lineRequest.options.headers.Authorization,'Bearer line-test-token');
-    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔 售服有新留言\n案件：SV-20261021-001\n售服已留言，請查看系統。' }] });
+    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'💬「售服」已回覆案件💬\n案件：SV-20261021-001\n請查看系統。' }] });
     assert.deepEqual(await app.sendLineNotification({ id:item.id,customer:item.customer },{ type:'case-created',authorRole:'sales' }),{ sent:true });
-    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔 售服有新案件\n案件：SV-20261021-001\n業務已建立案件，請查看系統。' }] });
+    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔「業務」已建立案件🔔\n案件：SV-20261021-001\n請查看系統。' }] });
     const lineCreatedCase = await api('POST','/api/cases',{ ...item,id:'SV-20261021-998',description:'LINE 新建案件通知測試' },personalSales);
     assert.equal(lineCreatedCase.status,201);
-    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔 售服有新案件\n案件：SV-20261021-998\n業務已建立案件，請查看系統。' }] });
+    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔「業務」已建立案件🔔\n案件：SV-20261021-998\n請查看系統。' }] });
+    const lineComment = await api('POST','/api/cases/SV-20261021-998/messages',{ content:'不應自動傳送 LINE 通知。' },personalSales);
+    assert.equal(lineComment.status,201);
+    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔「業務」已建立案件🔔\n案件：SV-20261021-998\n請查看系統。' }] });
+    assert.equal((await api('POST','/api/cases/SV-20261021-998/notify',{},personalSales)).status,202);
+    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'💬「業務」有留言💬\n案件：SV-20261021-998\n請查看系統。' }] });
     const adminState = await api('GET','/api/state');
     const adminCreatedCase = await api('PUT','/api/state',{ ...adminState.data.data,cases:[...adminState.data.data.cases,{ ...item,id:'SV-20261021-997',description:'管理者 LINE 新建案件通知測試' }],revision:adminState.data.revision },admin);
     assert.equal(adminCreatedCase.status,200);
-    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔 售服有新案件\n案件：SV-20261021-997\n管理者已建立案件，請查看系統。' }] });
+    assert.deepEqual(JSON.parse(lineRequest.options.body),{ to:'Uline-test-target',messages:[{ type:'text',text:'🔔「管理者」已建立案件🔔\n案件：SV-20261021-997\n請查看系統。' }] });
   } finally {
     global.fetch = previousFetch;
     if (previousToken === undefined) delete process.env.SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN; else process.env.SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN = previousToken;
@@ -299,31 +309,6 @@ test('shared case permissions, business administration, simplified workflow, exp
     if (previousCaptureFile === undefined) delete process.env.SERVICE_DESK_LINE_WEBHOOK_TARGET_FILE; else process.env.SERVICE_DESK_LINE_WEBHOOK_TARGET_FILE = previousCaptureFile;
     if (previousTarget === undefined) delete process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID; else process.env.SERVICE_DESK_LINE_NOTIFICATION_TARGET_ID = previousTarget;
   }
-
-  const notificationDevice = await api('POST','/api/notification-devices',{ label:'售服測試電腦',recipientRole:'service' },admin);
-  assert.equal(notificationDevice.status,201);
-  assert.equal(notificationDevice.data.data.device.label,'售服測試電腦');
-  assert.ok(notificationDevice.data.data.token);
-  assert.equal((await api('GET','/api/notification-devices')).status,403);
-  const deviceList = await api('GET','/api/notification-devices',undefined,admin);
-  assert.equal(deviceList.status,200);
-  assert.equal(deviceList.data.data[0].label,'售服測試電腦');
-  const firstPoll = await api('GET','/api/notification-devices/poll','', '',{ 'x-service-desk-device-token':notificationDevice.data.data.token });
-  assert.equal(firstPoll.status,200);
-  assert.deepEqual(firstPoll.data.data.items,[]);
-  const notificationCaseId = 'SV-20261021-999';
-  assert.equal((await api('POST','/api/cases',{ ...item,id:notificationCaseId,description:'內網通知測試案件' },personalSales)).status,201);
-  const newSalesMessage = await api('POST',`/api/cases/${notificationCaseId}/messages`,{ content:'請售服再次確認。' },personalSales);
-  assert.equal(newSalesMessage.status,201);
-  const notified = await api('GET','/api/notification-devices/poll?after=0','', '',{ 'x-service-desk-device-token':notificationDevice.data.data.token });
-  assert.equal(notified.status,200);
-  assert.deepEqual(notified.data.data.items.map(entry=>({caseId:entry.caseId,authorRole:entry.authorRole})),[{ caseId:notificationCaseId,authorRole:'sales' }]);
-  assert.equal(Object.hasOwn(notified.data.data.items[0],'content'),false);
-  assert.equal((await api('GET','/api/notification-devices/poll?after=0','', '',{ 'x-service-desk-device-token':'wrong-token' })).status,401);
-  const stoppedDevice = await api('PUT',`/api/notification-devices/${notificationDevice.data.data.device.id}`,{ active:false },admin);
-  assert.equal(stoppedDevice.status,200);
-  assert.equal(stoppedDevice.data.data.active,false);
-  assert.equal((await api('GET','/api/notification-devices/poll?after=0','', '',{ 'x-service-desk-device-token':notificationDevice.data.data.token })).status,401);
 
   assert.equal(app.scheduledBackupDate(new Date(2026,9,21,21,0)),'2026-10-20');
   assert.equal(app.scheduledBackupDate(new Date(2026,9,21,22,0)),'2026-10-21');
