@@ -124,6 +124,8 @@
     .select { width: auto; min-width: 115px; padding: 0 28px 0 11px; }
     .search-box input:focus, .select:focus { border-color: #7fa5bf; box-shadow: 0 0 0 3px rgba(73,128,163,.12); }
     .table-wrap { overflow-x: auto; }
+    .overview-table { min-width:1280px; table-layout:fixed; }
+    .overview-table th, .overview-table td { padding-left:12px; padding-right:12px; overflow-wrap:anywhere; }
     table { border-collapse: collapse; width: 100%; min-width: 680px; }
     th { color: #8a9299; font-weight: 700; font-size: 11px; text-align: left; padding: 13px 20px 11px; white-space: nowrap; }
     td { padding: 14px 20px; border-top: 1px solid #f0eeea; font-size: 13px; vertical-align: middle; }
@@ -190,7 +192,6 @@
     .case-owner-field .readonly-field { display:flex; align-items:center; padding:0 12px; background:#fff; border:1px solid #dedbd6; border-radius:9px; color:var(--ink); font-weight:700; }
     .case-time-field .readonly-field { background:#eef7f7; border-color:#c8e0dc; color:var(--navy); font-weight:700; letter-spacing:.02em; }
     .case-time-field .readonly-field::before { content:"◷"; margin-right:8px; color:var(--teal); font-size:16px; }
-    .case-test-section { padding:10px 16px; background:#fffaf2; border-color:#eadfc9; }
     .field-hint { color:var(--muted-2); font-size:11px; margin-top:5px; }
     .category-picker { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:8px; align-items:end; }
     .field .category-picker-field { display:grid; gap:5px; margin-bottom:0; }
@@ -296,7 +297,7 @@
     .responsibility-department-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding-bottom:9px; border-bottom:1px solid #eeeae5; }
     .responsibility-actions { display:flex; flex-wrap:wrap; gap:6px; }
     .responsibility-reason-list { display:grid; gap:6px; margin-top:9px; }
-    .responsibility-reason-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 10px; border:1px solid #eeeae5; border-radius:8px; background:#fff; font-size:12px; }
+    .responsibility-reason-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 10px; border:1px solid #eeeae5; border-radius:8px; background:#fff; font-size:14px; line-height:1.45; }
     .responsibility-reason-form { display:flex; gap:8px; margin-top:10px; padding-top:10px; border-top:1px dashed #e5e1dc; }
     .responsibility-reason-form input { flex:1; min-width:0; border:1px solid #dedbd6; border-radius:8px; padding:9px 10px; }
     .responsibility-row { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:center; margin:8px 0; }
@@ -331,6 +332,10 @@
     .message-video-card { min-height:96px; border:1px solid #c8ddd8; border-radius:9px; overflow:hidden; background:#fff; }
     .message-video-card video { width:100%; height:74px; display:block; background:#172a3a; object-fit:cover; }
     .message-video-card a { display:block; padding:5px 7px; color:var(--navy-2); font-size:11px; font-weight:800; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .message-file-card { display:flex; flex-direction:column; justify-content:center; gap:5px; width:132px; min-height:96px; padding:10px; border:1px solid #c8ddd8; border-radius:9px; background:#fff; color:var(--navy-2); text-decoration:none; }
+    .message-file-card:hover { border-color:var(--teal); box-shadow:0 2px 8px rgba(30,111,101,.18); }
+    .message-file-card strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; }
+    .message-file-card small { color:var(--muted); font-size:11px; }
     .message-media-delete { position:absolute; top:4px; right:4px; min-height:24px; padding:0 7px; border:1px solid #fff; border-radius:7px; background:rgba(39,53,66,.82); color:#fff; font-size:11px; font-weight:800; }
     .message-media-delete:hover { background:#a43d3a; }
     .message-media-note { margin-top:6px; color:var(--muted); font-size:11px; }
@@ -360,10 +365,15 @@
     .login-name-choice { min-width:0; min-height:42px; overflow:hidden; border:1px solid #dedbd6; border-radius:9px; padding:7px 6px; background:#fff; color:var(--ink); font-size:12px; font-weight:800; text-overflow:ellipsis; white-space:nowrap; }
     .login-name-choice:hover { border-color:#8bb5aa; background:#f0faf6; }
     .login-name-choice.selected { border-color:var(--teal); background:var(--teal); color:#fff; box-shadow:0 5px 12px rgba(22,102,93,.18); }
-    .close-case-modal { width:min(560px,100%); }
+    .close-case-modal { width:min(900px,calc(100% - 32px)); }
+    .close-case-picker { display:grid; grid-template-columns:minmax(360px,1.6fr) minmax(220px,1fr) auto; gap:8px; align-items:end; }
+    .close-case-picker select { min-width:0; }
+    .close-case-selected { display:flex; flex-wrap:wrap; gap:7px; margin-top:9px; }
+    .close-case-selected button { border:1px solid #8bb5aa; border-radius:8px; padding:6px 9px; background:#f0faf6; color:#135e55; cursor:pointer; }
+    @media (max-width:920px) { .close-case-picker { grid-template-columns:1fr 1fr; } .close-case-picker button { grid-column:1/-1; } }
     .close-case-note { margin:0; color:var(--muted); font-size:13px; line-height:1.7; }
     .similar-main { min-width:0; }
-    .similar-filter-grid { padding:19px 20px; display:grid; grid-template-columns:1.3fr .9fr .9fr .9fr; gap:10px; border-bottom:1px solid #f0eeea; }
+    .similar-filter-grid { padding:19px 20px; display:grid; grid-template-columns:1fr .9fr .9fr 1fr 1fr; gap:10px; border-bottom:1px solid #f0eeea; }
     .filter-field { min-width:0; }
     .filter-field label { display:block; color:#69727b; font-size:11px; font-weight:800; margin:0 0 6px; }
     .filter-field input, .filter-field select { width:100%; height:38px; border:1px solid #e5e2dd; border-radius:9px; background:#fff; color:var(--ink); padding:0 11px; outline:none; }
@@ -376,6 +386,23 @@
     .similar-table th, .similar-table td { padding-left:16px; padding-right:16px; }
     .similar-table td { vertical-align:top; }
     .similar-table .case-no { display:block; }
+    .similar-category-panel { margin-bottom:18px; }
+    .similar-category-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; padding:18px 20px 20px; }
+    .similar-category-card { border:1px solid #e6e2dc; border-radius:12px; background:#fffdfa; overflow:hidden; }
+    .similar-category-card h3 { margin:0; padding:13px 15px; display:flex; align-items:center; justify-content:space-between; gap:10px; color:var(--navy-2); font-size:15px; border-bottom:1px solid #eee9e2; background:#f8f6f1; }
+    .similar-category-total { color:#5f6872; font-size:12px; white-space:nowrap; }
+    .similar-category-item { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 15px; border-bottom:1px solid #f0ede8; font-size:13px; }
+    .similar-category-item:last-child { border-bottom:0; }
+    .similar-category-item strong { min-width:0; color:var(--ink); }
+    .similar-category-count { flex:0 0 auto; color:var(--navy-2); font-weight:800; white-space:nowrap; }
+    .similar-category-empty { padding:22px 15px; color:var(--muted); font-size:12px; }
+    .factory-card { appearance:none; width:100%; text-align:left; font:inherit; cursor:pointer; }
+    .factory-card:hover, .factory-card:focus-visible { border-color:#93a8b5; box-shadow:0 0 0 3px rgba(31,79,105,.12); outline:0; }
+    .factory-card.active { border-color:var(--navy-2); background:#f2f6f8; }
+    .factory-card h3 { font:inherit; }
+    #factoryCards { grid-template-columns:repeat(5,minmax(0,1fr)); }
+    @media (max-width:1100px) { #factoryCards { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (max-width:650px) { #factoryCards { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     .similar-date { display:block; margin-top:5px; color:var(--muted-2); font-size:11px; }
     .issue-summary { max-width:300px; line-height:1.6; }
     .issue-chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
@@ -401,9 +428,9 @@
     .responsibility-overview-card .search-guide div { font-size:11px; line-height:1.45; }
     .responsibility-overview-card .guide-icon { width:20px; height:20px; flex-basis:20px; }
     .responsibility-layout { min-width:0; }
-    .responsibility-filter-grid { padding:19px 20px; display:grid; grid-template-columns:1.3fr .9fr .9fr .9fr; gap:10px; border-bottom:1px solid #f0eeea; }
+    .responsibility-filter-grid { padding:19px 20px; display:grid; grid-template-columns:minmax(220px,1fr) minmax(180px,280px); gap:10px; border-bottom:1px solid #f0eeea; }
     .responsibility-filter-actions { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:10px; padding-top:2px; }
-    .responsibility-table { min-width:1050px; }
+    .responsibility-table { min-width:600px; }
     .responsibility-table th, .responsibility-table td { padding-left:15px; padding-right:15px; vertical-align:top; }
     .responsibility-count { color:var(--navy-2); font-size:16px; font-weight:900; }
     .responsibility-count-note { display:block; margin-top:4px; color:var(--muted-2); font-size:11px; }
@@ -411,6 +438,22 @@
     .responsibility-case-links { display:flex; flex-wrap:wrap; gap:5px; max-width:220px; }
     .responsibility-case-links .case-no { font-size:11px; }
     .responsibility-empty-note { padding:30px!important; text-align:center; color:var(--muted); }
+    .responsibility-detail-row td { background:#f7faf9; padding:12px 18px!important; }
+    .responsibility-case-list { display:grid; gap:8px; }
+    .responsibility-case-item { display:grid; grid-template-columns:minmax(135px,1fr) minmax(190px,1.5fr) minmax(140px,1.2fr) auto; align-items:center; gap:10px; padding:10px 12px; border:1px solid #e5e9e6; border-radius:9px; background:#fff; font-size:12px; }
+    .responsibility-case-item small { display:block; color:var(--muted); margin-top:3px; }
+    .responsibility-card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(270px,1fr)); gap:14px; padding:18px 20px 20px; }
+    .responsibility-card { border:1px solid #e6e2dc; border-radius:12px; background:#fffdfa; overflow:hidden; }
+    .responsibility-card-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 15px; border-bottom:1px solid #eee9e2; background:#f8f6f1; }
+    .responsibility-card-head strong { color:var(--navy-2); font-size:15px; }
+    .responsibility-card-total { color:#5f6872; font-size:12px; font-weight:800; white-space:nowrap; }
+    .responsibility-reason-summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 15px; border-bottom:1px solid #f0ede8; font-size:13px; }
+    .responsibility-reason-summary span:last-child { color:var(--navy-2); font-weight:800; white-space:nowrap; }
+    .responsibility-card-actions { padding:12px 15px; }
+    .responsibility-card-details { padding:0 15px 15px; }
+    .responsibility-cases-modal { width:min(920px,100%); }
+    .responsibility-cases-content { padding:18px 22px 22px; overflow:auto; }
+    @media (max-width:800px) { .responsibility-case-item { grid-template-columns:1fr 1fr; } }
     .search-guide { display:grid; gap:10px; margin-top:15px; }
     .search-guide div { display:flex; align-items:flex-start; gap:9px; color:#5f6872; font-size:12px; line-height:1.6; }
     .guide-icon { width:23px; height:23px; flex:0 0 23px; display:grid; place-items:center; border-radius:7px; background:#edf4f7; color:var(--navy-2); font-weight:900; }
@@ -451,6 +494,16 @@
     .category-actions .outline-btn { min-height:32px; padding:0 10px; font-size:12px; }
     .danger-btn { color:#a54c3f; border-color:#e8cbc6; }
     .danger-btn:hover { color:#8f382d; border-color:#d9aaa2; background:#fff7f5; }
+    .category-group-card,.responsibility-group-card { border-width:1px 1px 1px 5px; padding:12px; }
+    .category-group-card.category-tone-a,.responsibility-group-card.category-tone-a { background:#f4f9fc; border-color:#d6e5ee #d6e5ee #d6e5ee #76a9c2; }
+    .category-group-card.category-tone-b,.responsibility-group-card.category-tone-b { background:#fff8ef; border-color:#eee0cc #eee0cc #eee0cc #d2a15f; }
+    .category-group-card .responsibility-department-head,.responsibility-group-card .responsibility-department-head { padding-bottom:10px; }
+    .category-tone-a .responsibility-department-head strong { color:#1d5f7a; }
+    .category-tone-b .responsibility-department-head strong { color:#80551d; }
+    .category-tone-a .responsibility-reason-item { border-color:#d8e7ef; background:#fff; }
+    .category-tone-b .responsibility-reason-item { border-color:#eee1d0; background:#fffdfa; }
+    .category-tone-a .responsibility-reason-form { border-top-color:#cbdfe9; }
+    .category-tone-b .responsibility-reason-form { border-top-color:#ead8c1; }
     .category-empty { padding:30px!important; text-align:center; color:var(--muted); }
     .category-modal .form-grid { padding-bottom:20px; }
     .part-table { min-width:700px; }
@@ -489,9 +542,6 @@
     .staff-modal .form-grid { padding-bottom:20px; }
     .master-intro { padding:18px 20px; margin-bottom:18px; color:var(--muted); font-size:13px; line-height:1.7; }
     .master-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:start; }
-    .test-cleaner { margin-top:20px; padding-top:18px; border-top:1px solid var(--line); }
-    .test-cleaner h3 { margin:0 0 6px; font-size:15px; }
-    .test-cleaner p { color:var(--muted); font-size:12px; line-height:1.6; }
     .master-table { min-width:440px; }
     .master-table th, .master-table td { padding-left:15px; padding-right:15px; }
     .master-table td { line-height:1.6; }
@@ -563,6 +613,7 @@
         <div class="nav-label">工作區</div>
         <button class="nav-item active" data-view="overview"><span class="nav-icon">▦</span><span>案件總覽</span><span class="nav-count">24</span></button>
         <button class="nav-item" data-view="similar"><span class="nav-icon">⌕</span><span>同類型問題</span></button>
+        <button class="nav-item" data-view="factories"><span class="nav-icon">▤</span><span>出貨工廠分析</span></button>
         <button class="nav-item" data-view="responsibility"><span class="nav-icon">◌</span><span>責任探討</span></button>
       </nav>
       <nav class="nav-section admin-management" aria-label="管理功能">
@@ -581,7 +632,7 @@
 
     <main class="main">
       <header class="topbar">
-        <div><div class="eyebrow" id="pageEyebrow">SERVICE DESK · Update10-maintain</div><h1 id="pageTitle">案件總覽</h1></div>
+        <div><div class="eyebrow" id="pageEyebrow">SERVICE DESK · Process-Update11-excel</div><h1 id="pageTitle">案件總覽</h1></div>
         <div class="top-actions"><span class="server-status" id="serverStatus">連線中</span><span class="field-hint" id="identityLabel">訪客瀏覽</span><button class="outline-btn" id="loginButton" type="button">登入</button><button class="outline-btn" id="changePasswordButton" type="button" hidden>修改密碼</button><button class="outline-btn" id="logoutButton" type="button" hidden>登出</button><button class="outline-btn admin-only" id="openDataModal" type="button">資料備份</button><button class="primary-btn case-writer" id="openModal"><span class="plus">＋</span>新增案件</button></div>
       </header>
 
@@ -598,13 +649,15 @@
         <section class="panel">
           <div class="panel-head"><div><h2 class="panel-title">最近案件</h2><p class="panel-subtitle">依最近更新時間排列，共 128 筆案件</p></div><button class="icon-btn" title="更多設定">⋯</button></div>
           <div class="filter-bar">
-            <div class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="搜尋案號、訂單號碼、客戶、機型、改善單位或關鍵字" /></div>
+            <div class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="搜尋案號、訂單號碼、保修卡號、客戶、機型或關鍵字" /></div>
             <select class="select" id="statusFilter"><option value="all">全部案件</option><option value="processing">未結案件</option><option value="closed">已結案</option></select>
+            <select class="select" id="factoryFilter" aria-label="出貨工廠篩選"><option value="all">全部工廠</option><option value="TJR">台灣 TJR</option><option value="LVTJR">中國 LVTJR</option><option value="MASAKI">日本 MASAKI</option><option value="THTJR">泰國 THTJR</option><option value="INTJR">印度 INTJR</option><option value="blank">未填寫</option></select>
           </div>
           <div class="export-bar" id="exportBar"><label><input type="checkbox" id="selectVisibleCases" /> 選取本頁</label><span id="selectedCaseCount">已選 0 筆；未選時匯出全部</span><button class="outline-btn" type="button" data-export="customers">客戶資料 Excel</button><button class="outline-btn" type="button" data-export="faults">故障資料 Excel</button><button class="outline-btn" type="button" data-export="responsibility">責任歸屬 Excel</button></div>
           <div class="table-wrap">
-            <table>
-              <thead><tr><th>選取</th><th>服務案號</th><th>訂單號碼</th><th>客戶與設備</th><th>狀態</th><th>提案者</th><th>更新日期</th></tr></thead>
+            <table class="overview-table">
+              <colgroup><col style="width:5%"><col style="width:17%"><col style="width:10%"><col style="width:11%"><col style="width:22%"><col style="width:10%"><col style="width:8%"><col style="width:9%"><col style="width:8%"></colgroup>
+              <thead><tr><th>選取</th><th>服務案號</th><th>訂單號碼</th><th>保修卡號</th><th>客戶與設備</th><th>出貨工廠</th><th>狀態</th><th>提案者</th><th>更新日期</th></tr></thead>
               <tbody id="caseRows"></tbody>
             </table>
           </div>
@@ -617,14 +670,15 @@
       <div id="similarIssuesView" class="view" hidden>
         <div class="responsibility-summary-grid">
           <section class="panel responsibility-stat"><small>最高頻問題</small><strong id="similarTopIssue">—</strong><span id="similarTopIssueNote">尚無統計資料</span></section>
-          <section class="panel responsibility-overview-card"><h2>常見問題類別</h2><p>點選類別即可快速套用篩選。</p><div class="category-pills" id="similarCategoryPills"></div></section>
           <section class="panel responsibility-overview-card"><h2>搜尋提示</h2><div class="search-guide"><div><span class="guide-icon">1</span><span>用故障現象搜尋，可找到跨機型的相似案例。</span></div><div><span class="guide-icon">2</span><span>用零件名稱或料號搜尋，可比對過往處理方式。</span></div><div><span class="guide-icon">3</span><span>點選案號可查看完整故障與處理紀錄。</span></div></div></section>
         </div>
+        <section class="panel similar-category-panel"><div class="category-toolbar"><div><h2>所有問題類別</h2><p>每個分類族群一張卡片，列出問題細項與案件數量。</p></div></div><div class="similar-category-grid" id="similarCategoryRows"></div></section>
         <div class="responsibility-layout">
           <section class="panel similar-main">
             <div class="similar-filter-grid">
               <div class="filter-field"><label for="similarKeyword">關鍵字</label><input id="similarKeyword" type="search" placeholder="搜尋故障描述、客戶、案號或處理情況" /></div>
-              <div class="filter-field"><label for="similarCategoryFilter">問題類別</label><select id="similarCategoryFilter"><option value="all">全部問題類別</option></select></div>
+              <div class="filter-field"><label for="similarCategoryGroupFilter">問題類別</label><select id="similarCategoryGroupFilter"><option value="all">全部問題類別</option></select></div>
+              <div class="filter-field"><label for="similarCategoryFilter">細項</label><select id="similarCategoryFilter"><option value="all">全部細項</option></select></div>
               <div class="filter-field"><label for="similarMachineFilter">機台型號</label><input id="similarMachineFilter" placeholder="例如：MX-420" /></div>
               <div class="filter-field"><label for="similarPartFilter">零件／料號</label><input id="similarPartFilter" placeholder="例如：軸承或 SV-24A" /></div>
               <div class="similar-filter-actions"><span class="similar-filter-hint">可同時套用多個條件；結果會依案件最近更新時間排列。</span><button class="outline-btn" id="clearSimilarFilters" type="button">清除條件</button></div>
@@ -632,50 +686,46 @@
             <div class="similar-summary"><span id="similarResultCount">找到 0 筆相關案件</span><span id="similarActiveFilters">目前未套用條件</span></div>
             <div class="table-wrap">
               <table class="similar-table">
-                <thead><tr><th>服務案號</th><th>客戶與設備</th><th>問題描述</th><th>相關零件</th><th>狀態</th><th>操作</th></tr></thead>
+                <thead><tr><th>服務案號</th><th>客戶與設備</th><th>問題類別</th><th>相關零件</th><th>狀態</th><th>操作</th></tr></thead>
                 <tbody id="similarRows"></tbody>
               </table>
             </div>
+            <div class="table-footer"><span id="similarPageResult">顯示 0 筆案件</span><div class="pager" id="similarPager" aria-label="同類型問題分頁"></div></div>
           </section>
         </div>
       </div>
 
+      <div id="factoryAnalysisView" class="view" hidden>
+        <section class="panel similar-category-panel"><div class="category-toolbar"><div><h2>出貨工廠統計</h2><p>每張卡片代表一個出貨工廠；點選後可查看該工廠的案件。</p></div></div><div class="similar-category-grid" id="factoryCards"></div></section>
+        <div class="responsibility-layout"><section class="panel similar-main">
+          <div class="similar-filter-grid">
+            <div class="filter-field"><label for="factoryKeyword">關鍵字</label><input id="factoryKeyword" type="search" placeholder="搜尋案號、客戶、機型、故障描述或處理情況" /></div>
+            <div class="filter-field"><label for="factoryStatusFilter">案件狀態</label><select id="factoryStatusFilter"><option value="all">全部案件</option><option value="processing">未結案件</option><option value="closed">已結案</option></select></div>
+            <div class="similar-filter-actions"><span class="similar-filter-hint">統計僅包含已指定出貨工廠的案件；舊案件可在案件總覽以「未填寫」篩選後補正。</span><button class="outline-btn" id="clearFactoryFilters" type="button">清除條件</button></div>
+          </div>
+          <div class="similar-summary"><span id="factoryResultCount">找到 0 筆案件</span><span id="factoryActiveFilters">目前未套用條件</span></div>
+          <div class="table-wrap"><table class="similar-table"><thead><tr><th>服務案號</th><th>客戶與設備</th><th>出貨工廠</th><th>問題類別</th><th>狀態</th><th>操作</th></tr></thead><tbody id="factoryRows"></tbody></table></div>
+          <div class="table-footer"><span id="factoryPageResult">顯示 0 筆案件</span><div class="pager" id="factoryPager" aria-label="出貨工廠案件分頁"></div></div>
+        </section></div>
+      </div>
+
       <div id="responsibilityView" class="view" hidden>
-        <div class="responsibility-summary-grid">
-          <section class="panel responsibility-stat"><small>最高頻責任</small><strong id="responsibilityTopCause">—</strong><span id="responsibilityTopCauseNote">尚無統計資料</span></section>
-          <section class="panel responsibility-overview-card"><h2>常見責任原因</h2><p>點選原因即可快速套用篩選。</p><div class="category-pills" id="responsibilityReasonPills"></div></section>
-          <section class="panel responsibility-overview-card"><h2>統計說明</h2><div class="search-guide"><div><span class="guide-icon">1</span><span>責任探討只顯示已結案案件。</span></div><div><span class="guide-icon">2</span><span>同一案件可有多個責任部門或原因。</span></div><div><span class="guide-icon">3</span><span>點選案號可查看完整故障與處理紀錄。</span></div></div></section>
-        </div>
         <div class="responsibility-layout">
           <section class="panel similar-main">
             <div class="responsibility-filter-grid">
               <div class="filter-field"><label for="responsibilityKeyword">關鍵字</label><input id="responsibilityKeyword" type="search" placeholder="搜尋案號、客戶、故障描述或責任原因" /></div>
               <div class="filter-field"><label for="responsibilityDepartmentFilter">責任部門</label><select id="responsibilityDepartmentFilter"><option value="all">全部責任部門</option></select></div>
-              <div class="filter-field"><label for="responsibilityReasonFilter">責任原因</label><select id="responsibilityReasonFilter"><option value="all">全部責任原因</option></select></div>
-              <div class="filter-field"><label for="responsibilityCategoryFilter">問題類別</label><select id="responsibilityCategoryFilter"><option value="all">全部問題類別</option></select></div>
-              <div class="responsibility-filter-actions"><span class="similar-filter-hint">僅顯示已結案案件；同一案件可同時出現在多個責任原因。</span><button class="outline-btn" id="clearResponsibilityFilters" type="button">清除條件</button></div>
+              <div class="responsibility-filter-actions"><span class="similar-filter-hint">僅統計已結案案件；同一案件可屬於多個部門。</span><button class="outline-btn" id="clearResponsibilityFilters" type="button">清除條件</button></div>
             </div>
-            <div class="similar-summary"><span id="responsibilityResultCount">找到 0 個責任原因</span><span id="responsibilityActiveFilters">目前未套用條件</span></div>
-            <div class="table-wrap">
-              <table class="responsibility-table">
-                <thead><tr><th>責任部門</th><th>責任原因</th><th>案件數</th><th>佔比</th><th>常見問題類別</th><th>常見機型</th><th>最近案件</th><th>案件</th></tr></thead>
-                <tbody id="responsibilityRows"></tbody>
-              </table>
-            </div>
+            <div class="similar-summary"><span id="responsibilityResultCount">找到 0 個責任部門</span><span id="responsibilityActiveFilters">目前未套用條件</span></div>
+            <div class="responsibility-card-grid" id="responsibilityRows"></div>
           </section>
         </div>
       </div>
 
       <div id="categoryView" class="view" hidden>
-        <div class="workspace">
-          <section class="panel">
-            <div class="category-toolbar"><div><h2>問題類別</h2><p>整理案件分類，讓新增案件與歷史搜尋使用同一份清單。</p></div><button class="primary-btn admin-only" id="openCategoryModal" type="button"><span class="plus">＋</span>新增類別</button></div>
-            <div class="category-filters"><div class="search-box"><span>⌕</span><input id="categorySearch" type="search" placeholder="搜尋類別名稱或分類群組" /></div><select class="select" id="categoryStatusFilter"><option value="all">全部狀態</option><option value="pending">待確認</option><option value="active">已確認</option></select></div>
-            <div class="table-wrap"><table class="category-table"><thead><tr><th>類別名稱</th><th>分類群組</th><th>使用案件</th><th>狀態</th><th>操作</th></tr></thead><tbody id="categoryRows"></tbody></table></div>
-            <div class="table-footer"><span id="categoryResultCount">顯示 0 個類別</span><span>資料會同步套用到新增案件與同類型問題。</span></div>
-          </section>
-          <aside class="right-stack"><section class="panel side-panel"><div class="category-toolbar" style="padding:0 0 12px;border-bottom:0"><div><h2>分類族群</h2><p>管理問題類別的整理群組。</p></div><button class="outline-btn admin-only" id="openGroupModal" type="button">＋ 新增</button></div><div class="group-list" id="groupRows"></div></section><section class="panel side-panel"><h2>待確認分類</h2><p>現場新增的分類先放在這裡，確認名稱與群組後即可使用。</p><div class="quick-list"><div class="quick-item"><div><strong>等待整理</strong><small>目前待確認的問題類別</small></div><span class="quick-number" id="pendingCategoryCount">0</span></div></div></section><section class="panel side-panel"><h2>分類原則</h2><p>同一個問題可以在案件中複選；分類名稱建議保持簡短，群組用來協助整理與篩選。</p></section></aside>
-        </div>
+        <section class="panel settings-panel"><div class="category-toolbar"><div><h2>問題類別管理</h2><p>先建立分類族群，再在各族群下新增問題細項。</p></div><button class="primary-btn admin-only" id="openCategoryModal" type="button"><span class="plus">＋</span>新增分類族群</button></div><div id="groupRows"></div></section>
+        <div hidden><input id="categorySearch" /><select id="categoryStatusFilter"><option value="all">全部</option></select><table><tbody id="categoryRows"></tbody></table><span id="categoryResultCount"></span><span id="pendingCategoryCount"></span><button id="openGroupModal" type="button"></button></div>
       </div>
 
       <div id="partsView" class="view" hidden>
@@ -730,6 +780,7 @@
           <div class="field"><label for="contact">聯絡人</label><input id="contact" placeholder="客戶聯絡人" /></div>
           <div class="field"><label for="phone">聯絡電話</label><input id="phone" type="tel" placeholder="電話或分機" /></div>
           <div class="field"><label for="email">Email</label><input id="email" type="email" placeholder="客戶 Email" /></div>
+          <div class="field"><label for="shippingFactory">出貨工廠 *</label><select id="shippingFactory" required><option value="">請選擇出貨工廠</option><option value="TJR">台灣 TJR</option><option value="LVTJR">中國 LVTJR</option><option value="MASAKI">日本 MASAKI</option><option value="THTJR">泰國 THTJR</option><option value="INTJR">印度 INTJR</option></select></div>
           <div class="field full"><label for="address">維護地址</label><input id="address" placeholder="服務地點" /></div>
           <div class="field"><label for="warranty">保修卡號</label><input id="warranty" list="warrantyOptions" placeholder="選擇此客戶的保修卡或輸入新卡號" /><datalist id="warrantyOptions"></datalist><div class="field-hint">選取已登記保修卡會自動帶入對應機型。</div></div>
           <div class="field"><label for="orderNumber">訂單號碼</label><input id="orderNumber" placeholder="選填" /></div>
@@ -741,9 +792,6 @@
             <div class="form-section"><h3 class="form-section-title">問題內容</h3></div>
             <div class="field full"><label for="description">故障描述 *</label><textarea id="description" required placeholder="描述現場狀況、發生時間、錯誤訊息或初步判斷"></textarea></div>
           </div>
-          <div class="case-section case-test-section">
-            <div class="field full"><label class="checkbox-field"><input id="caseIsTest" type="checkbox" />標記為測試案件（可由測試資料清理器移除）</label></div>
-          </div>
         </div>
         <div class="form-actions"><button type="submit" class="primary-btn" id="saveCase">建立案件</button><button type="button" class="outline-btn" id="cancelModal">取消</button></div>
       </form>
@@ -751,7 +799,8 @@
   </div>
 
   <div class="modal-backdrop" id="detailBackdrop" role="dialog" aria-modal="true" aria-labelledby="detailTitle"><div class="modal detail-modal"><div class="modal-head"><div style="min-width:0"><div class="detail-title-row"><h2 id="detailTitle">案件詳細資料</h2><div class="detail-header-summary" id="detailHeaderSummary"></div></div><div class="field-hint" id="detailCaseNo"></div></div><button class="detail-summary-header-toggle" id="toggleDetailSummary" type="button" aria-expanded="false">基本資料　⌄</button><button class="close" id="closeDetail" aria-label="關閉">×</button></div><div class="detail-summary-overlay" id="detailSummaryOverlay"></div><div class="detail-content" id="detailContent"></div><div class="detail-actions"><div class="detail-action-group detail-workflow-group"><span class="detail-action-label">案件操作</span><span id="workflowActions" class="workflow-actions"></span></div><div class="detail-action-group"><button class="outline-btn danger-btn admin-only" id="deleteCase" type="button">刪除案件</button><button class="outline-btn" id="editCase" type="button">編輯案件</button><button class="outline-btn" id="printCase" type="button">列印案件</button></div><span class="detail-action-spacer"></span><button class="outline-btn" id="doneDetail" type="button">確認並返回</button></div></div></div>
-  <div class="modal-backdrop" id="closeCaseBackdrop" role="dialog" aria-modal="true" aria-labelledby="closeCaseTitle"><div class="modal close-case-modal"><div class="modal-head"><div><h2 id="closeCaseTitle">結案總結</h2><div class="field-hint">請記錄本案的最終處理結果。</div></div><button class="close" id="closeCaseDialog" type="button" aria-label="關閉">×</button></div><form id="closeCaseForm"><div class="form-grid"><p class="close-case-note field full">結案後會將處理情況作為案件總結顯示。</p><div class="field full"><label for="closeCaseHandling">處理情況 *</label><textarea id="closeCaseHandling" required maxlength="5000" placeholder="請摘要處理方式、結果與後續說明"></textarea></div></div><div class="login-help" id="closeCaseStatus" role="status"></div><div class="form-actions"><button class="outline-btn" id="cancelCloseCase" type="button">取消</button><button class="primary-btn" type="submit">確認結案</button></div></form></div></div>
+  <div class="modal-backdrop" id="responsibilityCasesBackdrop" role="dialog" aria-modal="true" aria-labelledby="responsibilityCasesTitle"><div class="modal responsibility-cases-modal"><div class="modal-head"><div><h2 id="responsibilityCasesTitle">責任部門案件</h2><div class="field-hint" id="responsibilityCasesNote"></div></div><button class="close" id="closeResponsibilityCases" type="button" aria-label="關閉">×</button></div><div class="responsibility-cases-content" id="responsibilityCasesContent"></div></div></div>
+  <div class="modal-backdrop" id="closeCaseBackdrop" role="dialog" aria-modal="true" aria-labelledby="closeCaseTitle"><div class="modal close-case-modal"><div class="modal-head"><div><h2 id="closeCaseTitle">結案總結</h2><div class="field-hint">請記錄本案的最終處理結果。</div></div><button class="close" id="closeCaseDialog" type="button" aria-label="關閉">×</button></div><form id="closeCaseForm"><div class="form-grid"><p class="close-case-note field full">結案後會將處理情況作為案件總結顯示。</p><div class="field full"><label for="closeCaseHandling">處理情況 *</label><textarea id="closeCaseHandling" required maxlength="5000" placeholder="請摘要處理方式、結果與後續說明"></textarea></div><div class="field full"><label>問題類別（選填，可複選）</label><div class="close-case-picker"><select id="closeCaseCategoryGroup" aria-label="問題類別群組"></select><select id="closeCaseCategoryItem" aria-label="問題類別細項" disabled></select><button class="outline-btn" id="addCloseCaseCategory" type="button">加入</button></div><div class="close-case-selected" id="closeCaseCategories"></div></div><div class="field full"><label>責任歸屬（選填，最多 5 組）</label><div class="close-case-picker"><select id="closeCaseDepartment" aria-label="責任部門"></select><select id="closeCaseReason" aria-label="責任原因" disabled></select><button class="outline-btn" id="addCloseCaseResponsibility" type="button">加入</button></div><div class="close-case-selected" id="closeCaseResponsibilities"></div></div></div><div class="login-help" id="closeCaseStatus" role="status"></div><div class="form-actions"><button class="outline-btn" id="cancelCloseCase" type="button">取消</button><button class="primary-btn" type="submit">確認結案</button></div></form></div></div>
   <div class="modal-backdrop" id="inquiryModal" role="dialog" aria-modal="true" aria-labelledby="inquiryModalTitle"><div class="modal"><div class="modal-head"><h2 id="inquiryModalTitle">新增問答紀錄</h2><button class="close" id="closeInquiryModal" type="button">×</button></div><form id="inquiryForm"><div class="form-grid"><div class="field"><label for="inquiryAsker">提問者／事項提出者</label><select id="inquiryAsker" required></select></div><div class="field"><label for="inquiryRespondent">回覆者（可留空）</label><select id="inquiryRespondent"></select></div><div class="field full"><label for="inquiryQuestion">問題／內部事項 *</label><textarea id="inquiryQuestion" required></textarea></div><div class="field full"><label for="inquiryAnswer">回覆（可稍後補）</label><textarea id="inquiryAnswer"></textarea></div></div><div class="form-actions"><button class="primary-btn" type="submit">儲存紀錄</button></div></form></div></div>
 
   <div class="modal-backdrop" id="printBackdrop" role="dialog" aria-modal="true" aria-labelledby="printTitle"><div class="print-modal"><div class="print-header"><div><h2 id="printTitle">售服案件服務紀錄</h2></div><div class="print-header-meta" id="printHeaderMeta"></div></div><div class="print-content" id="printContent"></div><div class="form-actions print-actions"><button class="outline-btn" id="closePrint" type="button">返回案件</button><button class="primary-btn" id="confirmPrint" type="button">列印</button></div></div></div>
@@ -767,7 +816,7 @@
 
   <div class="modal-backdrop" id="staffModal" role="dialog" aria-modal="true" aria-labelledby="staffModalTitle"><div class="modal staff-modal"><div class="modal-head"><div><h2 id="staffModalTitle">新增人員</h2><div class="field-hint">建立後可由系統管理者設定個人密碼。</div></div><button class="close" id="closeStaffModal" aria-label="關閉">×</button></div><form id="staffForm"><div class="form-grid"><div class="field full"><label for="staffName">姓名 *</label><input id="staffName" required placeholder="例如：王小明" /></div><div class="field"><label for="staffLoginGroup">登入分類</label><select id="staffLoginGroup"><option value="domestic-sales">國內業務</option><option value="foreign-sales">國外業務</option><option value="service">售服</option><option value="admin">管理者</option></select></div><div class="field full"><label class="checkbox-field"><input id="staffActive" type="checkbox" checked />啟用這位人員</label></div></div><div class="form-actions"><button class="outline-btn" type="button" id="cancelStaffModal">取消</button><button class="primary-btn" type="submit" id="saveStaff">儲存人員</button></div></form></div></div>
 
-  <div class="modal-backdrop" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle"><div class="modal data-modal"><div class="modal-head"><div><h2 id="dataModalTitle">資料備份與還原</h2><div class="field-hint">管理共用資料庫的售服資料</div></div><button class="close" id="closeDataModal" aria-label="關閉">×</button></div><div class="data-modal-content"><p>備份檔會包含案件、問題類別、零件、客戶與機型資料。還原會先建立伺服器資料庫備份，再以交易方式覆蓋共用資料。</p><div class="data-actions"><button class="outline-btn data-action" id="downloadBackup" type="button"><strong>下載備份檔</strong><small>保存目前全部資料</small></button><button class="outline-btn data-action" id="selectRestore" type="button"><strong>從備份還原</strong><small>選擇 JSON 備份檔</small></button></div><input id="restoreFile" type="file" accept=".json,application/json" hidden /><div class="field-hint data-status" id="dataStatus" role="status"></div><div class="test-cleaner"><h3>測試資料清理</h3><p>只會永久刪除明確標記為測試的案件及其附件，不影響未標記案件、客戶、機台與保修卡。</p><div class="field-hint" id="testCaseCount">載入測試案件數量中…</div><div class="field"><label for="testDeletePhrase">確認清除時，請輸入「刪除測試資料」</label><input id="testDeletePhrase" autocomplete="off" placeholder="刪除測試資料" /></div><button class="outline-btn danger-btn" id="deleteTestCases" type="button" disabled>清除已標記測試案件</button></div></div></div></div>
+  <div class="modal-backdrop" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle"><div class="modal data-modal"><div class="modal-head"><div><h2 id="dataModalTitle">資料備份與還原</h2><div class="field-hint">管理共用資料庫的售服資料</div></div><button class="close" id="closeDataModal" aria-label="關閉">×</button></div><div class="data-modal-content"><p>備份檔會包含案件、問題類別、零件、客戶與機型資料。還原會先建立伺服器資料庫備份，再以交易方式覆蓋共用資料。</p><div class="data-actions"><button class="outline-btn data-action" id="downloadBackup" type="button"><strong>下載備份檔</strong><small>保存目前全部資料</small></button><button class="outline-btn data-action" id="selectRestore" type="button"><strong>從備份還原</strong><small>選擇 JSON 備份檔</small></button><button class="outline-btn data-action system-admin-only" id="downloadAiKnowledge" type="button"><strong>下載 AI 知識庫</strong><small>僅已結案技術案例；不含客戶與聯絡資料</small></button></div><p class="field-hint system-admin-only">AI 知識庫只會下載到此電腦，不會由系統傳送給 GPT。故障描述與處理結果為自由輸入文字，上傳前請自行確認不含敏感資訊。</p><input id="restoreFile" type="file" accept=".json,application/json" hidden /><div class="field-hint data-status" id="dataStatus" role="status"></div></div></div></div>
 
   <div class="modal-backdrop" id="loginBackdrop" role="dialog" aria-modal="true" aria-labelledby="loginTitle"><div class="modal login-modal"><div class="modal-head"><div><h2 id="loginTitle">登入售服系統</h2><div class="field-hint">先選部門，再選姓名並輸入個人密碼</div></div><button class="close" id="closeLogin" aria-label="關閉">×</button></div><form id="loginForm"><div class="form-grid"><div class="field full"><label>選擇部門與姓名</label><input id="loginName" type="hidden" /><div id="loginNameGrid" aria-label="人員姓名清單">載入人員中…</div></div><div class="field full"><label for="adminPassword">密碼</label><input id="adminPassword" type="password" autocomplete="current-password" required /></div></div><div class="login-help" id="loginStatus" role="status"></div><div class="form-actions"><button type="button" class="outline-btn" id="cancelLogin">取消</button><button type="submit" class="primary-btn">登入</button></div></form></div></div>
   <div class="modal-backdrop" id="changePasswordBackdrop" role="dialog" aria-modal="true" aria-labelledby="changePasswordTitle"><div class="modal login-modal"><div class="modal-head"><div><h2 id="changePasswordTitle">修改我的密碼</h2><div class="field-hint">新密碼必須是 8 位數字。</div></div><button class="close" id="closeChangePassword" aria-label="關閉">×</button></div><form id="changePasswordForm"><div class="form-grid"><div class="field full"><label for="currentPassword">目前密碼</label><input id="currentPassword" type="password" autocomplete="current-password" required /></div><div class="field"><label for="newPassword">新密碼</label><input id="newPassword" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="new-password" required /></div><div class="field"><label for="confirmPassword">再次輸入新密碼</label><input id="confirmPassword" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="new-password" required /></div></div><div class="login-help" id="changePasswordStatus" role="status"></div><div class="form-actions"><button class="outline-btn" id="cancelChangePassword" type="button">取消</button><button class="primary-btn" type="submit">確認修改</button></div></form></div></div>
@@ -803,31 +852,55 @@
     const casePageSize = 10;
     const modal = document.getElementById('modalBackdrop');
     const detailBackdrop = document.getElementById('detailBackdrop');
+    const responsibilityCasesBackdrop = document.getElementById('responsibilityCasesBackdrop');
+    const responsibilityCasesTitle = document.getElementById('responsibilityCasesTitle');
+    const responsibilityCasesNote = document.getElementById('responsibilityCasesNote');
+    const responsibilityCasesContent = document.getElementById('responsibilityCasesContent');
     const printBackdrop = document.getElementById('printBackdrop');
     const form = document.getElementById('caseForm');
     const searchInput = document.getElementById('searchInput');
     const statusFilter = document.getElementById('statusFilter');
+    const factoryFilter = document.getElementById('factoryFilter');
     const casePager = document.getElementById('casePager');
     const metrics = document.querySelector('.metrics');
     const overviewView = document.getElementById('overviewView');
     const similarIssuesView = document.getElementById('similarIssuesView');
+    const factoryAnalysisView = document.getElementById('factoryAnalysisView');
     const responsibilityView = document.getElementById('responsibilityView');
     const pageEyebrow = document.getElementById('pageEyebrow');
     const pageTitle = document.getElementById('pageTitle');
     const similarKeyword = document.getElementById('similarKeyword');
+    const similarCategoryGroupFilter = document.getElementById('similarCategoryGroupFilter');
     const similarCategoryFilter = document.getElementById('similarCategoryFilter');
     const similarMachineFilter = document.getElementById('similarMachineFilter');
     const similarPartFilter = document.getElementById('similarPartFilter');
     const similarRows = document.getElementById('similarRows');
     const similarResultCount = document.getElementById('similarResultCount');
     const similarActiveFilters = document.getElementById('similarActiveFilters');
+    const similarCategoryRows = document.getElementById('similarCategoryRows');
+    const similarPageResult = document.getElementById('similarPageResult');
+    const similarPager = document.getElementById('similarPager');
+    const similarPageSize = 25;
+    let similarPage = 1;
+    const factoryKeyword = document.getElementById('factoryKeyword');
+    const factoryStatusFilter = document.getElementById('factoryStatusFilter');
+    const factoryCards = document.getElementById('factoryCards');
+    const factoryRows = document.getElementById('factoryRows');
+    const factoryResultCount = document.getElementById('factoryResultCount');
+    const factoryActiveFilters = document.getElementById('factoryActiveFilters');
+    const factoryPageResult = document.getElementById('factoryPageResult');
+    const factoryPager = document.getElementById('factoryPager');
+    const factoryPageSize = 25;
+    let factoryPage = 1;
+    let selectedFactory = 'all';
     const responsibilityKeyword = document.getElementById('responsibilityKeyword');
     const responsibilityDepartmentFilter = document.getElementById('responsibilityDepartmentFilter');
-    const responsibilityReasonFilter = document.getElementById('responsibilityReasonFilter');
-    const responsibilityCategoryFilter = document.getElementById('responsibilityCategoryFilter');
     const responsibilityRows = document.getElementById('responsibilityRows');
     const responsibilityResultCount = document.getElementById('responsibilityResultCount');
     const responsibilityActiveFilters = document.getElementById('responsibilityActiveFilters');
+    const responsibilityPageSize = 25;
+    let responsibilityAnalysisData = {departments:[],caseCount:0,detail:null};
+    let responsibilitySearchTimer = null;
     const categoryView = document.getElementById('categoryView');
     const categorySearch = document.getElementById('categorySearch');
     const categoryStatusFilter = document.getElementById('categoryStatusFilter');
@@ -951,10 +1024,10 @@
         serverStatus.classList.remove('offline');
         updatePermissions();
         if (currentRole === 'admin') loadAdminProfile();
-        renderSimilarFilterOptions(); renderPartOptions(); renderCases();
+        renderSimilarFilterOptions(); renderPartOptions(); renderCases(); renderFactoryAnalysis();
       } catch (error) {
         serverStatus.textContent = '無法連線'; serverStatus.classList.add('offline');
-        document.getElementById('caseRows').innerHTML = `<tr><td class="empty-row" colspan="7">無法載入共用資料，請確認伺服器正在執行。</td></tr>`;
+        document.getElementById('caseRows').innerHTML = `<tr><td class="empty-row" colspan="9">無法載入共用資料，請確認伺服器正在執行。</td></tr>`;
         guestNote.textContent = error.message || '無法連線到售服伺服器。';
       }
     }
@@ -1009,16 +1082,8 @@
     function downloadBackup() {
       const link = document.createElement('a'); link.href = '/api/backup'; link.download = `售服系統備份-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(link); link.click(); link.remove(); setDataStatus('備份檔已下載，伺服器也已建立資料庫快照。');
     }
-    async function refreshTestCaseCount() {
-      try {
-        const result = await apiRequest('/api/test-data/count', {method:'GET',headers:{}});
-        const count = Number(result.data?.cases)||0;
-        document.getElementById('testCaseCount').textContent = `目前有 ${count} 筆標記為測試的案件；未標記案件不會受影響。`;
-        document.getElementById('deleteTestCases').disabled = count===0 || document.getElementById('testDeletePhrase').value !== '刪除測試資料';
-      } catch (error) {
-        document.getElementById('testCaseCount').textContent = error.message || '無法取得測試案件數量。';
-        document.getElementById('deleteTestCases').disabled = true;
-      }
+    function downloadAiKnowledge() {
+      const link = document.createElement('a'); link.href = '/api/export/ai-knowledge'; link.download = `售服AI知識庫-${new Date().toISOString().slice(0,10)}.md`; document.body.appendChild(link); link.click(); link.remove(); setDataStatus('AI 知識庫已下載；上傳 GPT 前請先檢查自由輸入文字是否含敏感資訊。');
     }
     function validateBackup(payload) {
       const data = payload?.data;
@@ -1047,15 +1112,17 @@
     function renderCases() {
       const keyword = searchInput.value.trim().toLocaleLowerCase();
       const selected = statusFilter.value;
+      const selectedFactoryFilter = factoryFilter.value;
       const filteredCases = [...cases].sort((a,b) => new Date(b.updated)-new Date(a.updated)).filter(item => {
-        const searchText = [item.id,item.orderNumber,item.customer,item.machine,item.manufacturedDate,item.improvementUnit,item.address,item.contact,item.description,item.handling,(item.categories||[]).join(' '),(item.parts||[]).map(part => `${part.sku} ${part.name}`).join(' '),(item.inquiries||[]).map(inquiry=>`${inquiry.asker} ${inquiry.respondent} ${inquiry.question} ${inquiry.answer}`).join(' ')].join(' ').toLocaleLowerCase();
-        return (!keyword || searchText.includes(keyword)) && (selected === 'all' || item.status === selected) && (caseQueueFilter !== 'open' || item.status === 'processing');
+        const itemFactory = factoryKey(item);
+        const searchText = [item.id,item.orderNumber,item.warranty,item.customer,item.machine,factoryLabels[itemFactory],item.manufacturedDate,item.improvementUnit,item.address,item.contact,item.description,item.handling,(item.categories||[]).join(' '),(item.parts||[]).map(part => `${part.sku} ${part.name}`).join(' '),(item.inquiries||[]).map(inquiry=>`${inquiry.asker} ${inquiry.respondent} ${inquiry.question} ${inquiry.answer}`).join(' ')].join(' ').toLocaleLowerCase();
+        return (!keyword || searchText.includes(keyword)) && (selected === 'all' || item.status === selected) && (selectedFactoryFilter === 'all' || itemFactory === selectedFactoryFilter) && (caseQueueFilter !== 'open' || item.status === 'processing');
       });
       const totalPages = Math.max(1, Math.ceil(filteredCases.length / casePageSize));
       casePage = Math.min(casePage, totalPages);
       const start = (casePage - 1) * casePageSize;
       const visibleCases = filteredCases.slice(start, start + casePageSize);
-      document.getElementById('caseRows').innerHTML = visibleCases.length ? visibleCases.map(item => `<tr class="${highlightedCaseIds.has(item.id)?`case-row-updated ${currentRole}`:''}" data-case-id="${escapeHtml(item.id)}"><td><input type="checkbox" data-select-case="${escapeHtml(item.id)}" ${selectedCaseIds.has(item.id)?'checked':''} aria-label="選取案件 ${escapeHtml(item.id)}"></td><td><button class="case-no case-open" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button></td><td>${escapeHtml(item.orderNumber||'—')}</td><td><span class="client">${escapeHtml(item.customer)}</span><small>${escapeHtml(item.machine||'—')}</small></td><td><span class="tag ${statusClasses[item.status]||'processing'}">${statusLabels[item.status]||'處理中'}</span></td><td><span class="row-person">${escapeHtml(item.owner||'—')}</span></td><td>${formatUpdated(item.updated)}</td></tr>`).join('') : '<tr><td class="empty-row" colspan="7">沒有符合條件的案件，試試其他關鍵字或狀態。</td></tr>';
+      document.getElementById('caseRows').innerHTML = visibleCases.length ? visibleCases.map(item => `<tr class="${highlightedCaseIds.has(item.id)?`case-row-updated ${currentRole}`:''}" data-case-id="${escapeHtml(item.id)}"><td><input type="checkbox" data-select-case="${escapeHtml(item.id)}" ${selectedCaseIds.has(item.id)?'checked':''} aria-label="選取案件 ${escapeHtml(item.id)}"></td><td><button class="case-no case-open" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button></td><td>${escapeHtml(item.orderNumber||'—')}</td><td>${escapeHtml(item.warranty||'—')}</td><td><span class="client">${escapeHtml(item.customer)}</span><small>${escapeHtml(item.machine||'—')}</small></td><td>${escapeHtml(factoryLabels[factoryKey(item)])}</td><td><span class="tag ${statusClasses[item.status]||'processing'}">${statusLabels[item.status]||'處理中'}</span></td><td><span class="row-person">${escapeHtml(item.owner||'—')}</span></td><td>${formatUpdated(item.updated)}</td></tr>`).join('') : '<tr><td class="empty-row" colspan="9">沒有符合條件的案件，試試其他關鍵字、狀態或工廠。</td></tr>';
       document.getElementById('selectedCaseCount').textContent = selectedCaseIds.size ? `已選 ${selectedCaseIds.size} 筆案件` : '未選時匯出全部案件';
       document.getElementById('selectVisibleCases').checked = visibleCases.length > 0 && visibleCases.every(item=>selectedCaseIds.has(item.id));
       const rangeLabel = filteredCases.length ? `顯示 ${start + 1}–${Math.min(start + visibleCases.length, filteredCases.length)} / ${filteredCases.length} 筆案件` : '顯示 0 筆案件';
@@ -1073,28 +1140,40 @@
       attentionMetric.setAttribute('aria-label', attentionCount ? `未結案件，共 ${attentionCount} 件` : '目前沒有未結案件');
       renderSimilarIssues();
       renderSimilarCategoryPills();
-      renderResponsibilityAnalysis();
       renderCategoryManager();
       renderPartsManager();
       renderMasters();
       renderStaffManager();
     }
     function renderSimilarFilterOptions() {
-      const selected = similarCategoryFilter.value || 'all';
-      const options = categories.map(category => `<option value="${escapeHtml(category.name)}">${escapeHtml(category.group||'待確認')}｜${escapeHtml(category.name)}</option>`).join('');
-      similarCategoryFilter.innerHTML = `<option value="all">全部問題類別</option>${options}`;
-      similarCategoryFilter.value = categories.some(category => category.name === selected) ? selected : 'all';
+      const selectedGroup = similarCategoryGroupFilter.value || 'all';
+      const selectedItem = similarCategoryFilter.value || 'all';
+      const groups = [...new Set(categories.map(category=>category.group||'待確認'))];
+      similarCategoryGroupFilter.innerHTML = `<option value="all">全部問題類別</option>${groups.map(group=>`<option value="${escapeHtml(group)}">${escapeHtml(group)}</option>`).join('')}`;
+      similarCategoryGroupFilter.value = groups.includes(selectedGroup) ? selectedGroup : 'all';
+      const items = categories.filter(category=>similarCategoryGroupFilter.value==='all' || (category.group||'待確認')===similarCategoryGroupFilter.value);
+      similarCategoryFilter.innerHTML = `<option value="all">全部細項</option>${items.map(category=>`<option value="${escapeHtml(category.name)}">${escapeHtml(category.name)}</option>`).join('')}`;
+      similarCategoryFilter.value = items.some(category=>category.name===selectedItem) ? selectedItem : 'all';
     }
     function renderSimilarCategoryPills() {
-      const counts = categories.map(category => ({...category, count:cases.filter(item=>(item.categories||[]).includes(category.name)).length})).filter(category=>category.count>0).sort((a,b)=>b.count-a.count || a.name.localeCompare(b.name,'zh-Hant')).slice(0,8);
-      const topIssue = counts[0];
+      const counts = categories.map(category => ({...category, count:cases.filter(item=>(item.categories||[]).includes(category.name)).length})).sort((a,b)=>a.group.localeCompare(b.group,'zh-Hant') || a.name.localeCompare(b.name,'zh-Hant'));
+      const topIssue = [...counts].sort((a,b)=>b.count-a.count || a.name.localeCompare(b.name,'zh-Hant'))[0];
       document.getElementById('similarTopIssue').textContent = topIssue ? topIssue.name : '—';
       document.getElementById('similarTopIssueNote').textContent = topIssue ? `${topIssue.group||'未分組'}／${topIssue.count} 筆案件` : '尚無統計資料';
-      document.getElementById('similarCategoryPills').innerHTML = counts.length ? counts.map(category=>`<button class="category-pill${similarCategoryFilter.value===category.name?' active':''}" type="button" data-category="${escapeHtml(category.name)}">${escapeHtml(category.name)}<small>${category.count}</small></button>`).join('') : '<span class="field-hint">目前還沒有可統計的問題類別。</span>';
+      if (similarCategoryRows) {
+        const byGroup = new Map();
+        for (const category of counts) {
+          const group = category.group || '待確認';
+          if (!byGroup.has(group)) byGroup.set(group,[]);
+          byGroup.get(group).push(category);
+        }
+        similarCategoryRows.innerHTML = byGroup.size ? [...byGroup].map(([group,items])=>{ const total=items.reduce((sum,item)=>sum+item.count,0); return `<section class="similar-category-card"><h3><span>${escapeHtml(group)}</span><span class="similar-category-total">共 ${total} 件</span></h3>${items.map(item=>`<div class="similar-category-item"><strong>${escapeHtml(item.name)}</strong><span class="similar-category-count">${item.count} 件</span></div>`).join('')}</section>`; }).join('') : '<div class="similar-category-empty">目前還沒有問題類別。</div>';
+      }
     }
     function renderSimilarIssues() {
       if (!similarRows) return;
       const keyword = similarKeyword.value.trim().toLocaleLowerCase();
+      const categoryGroup = similarCategoryGroupFilter.value;
       const category = similarCategoryFilter.value;
       const machine = similarMachineFilter.value.trim().toLocaleLowerCase();
       const part = similarPartFilter.value.trim().toLocaleLowerCase();
@@ -1102,115 +1181,100 @@
         const parts = item.parts||[];
         const searchText = [item.id,item.orderNumber,item.customer,item.machine,item.manufacturedDate,item.improvementUnit,item.address,item.contact,item.description,item.handling,(item.categories||[]).join(' '),parts.map(entry=>`${entry.sku||''} ${entry.name||''} ${entry.method||''}`).join(' '),(item.inquiries||[]).map(inquiry=>`${inquiry.asker||''} ${inquiry.respondent||''} ${inquiry.question||''} ${inquiry.answer||''}`).join(' ')].join(' ').toLocaleLowerCase();
         const partText = parts.map(entry=>`${entry.sku||''} ${entry.name||''}`).join(' ').toLocaleLowerCase();
-        return (!keyword || searchText.includes(keyword)) && (!category || category==='all' || (item.categories||[]).includes(category)) && (!machine || (item.machine||'').toLocaleLowerCase().includes(machine)) && (!part || partText.includes(part));
+        return (!keyword || searchText.includes(keyword)) && (categoryGroup==='all' || (item.categories||[]).some(name=>categories.some(entry=>entry.name===name && (entry.group||'待確認')===categoryGroup))) && (category==='all' || (item.categories||[]).includes(category)) && (!machine || (item.machine||'').toLocaleLowerCase().includes(machine)) && (!part || partText.includes(part));
       });
-      similarRows.innerHTML = visibleCases.length ? visibleCases.map(item => {
-        const parts = (item.parts||[]).map(entry=>entry.name||entry.sku).filter(Boolean).join('、');
+      const totalPages = Math.max(1,Math.ceil(visibleCases.length / similarPageSize));
+      similarPage = Math.min(similarPage,totalPages);
+      const start = (similarPage - 1) * similarPageSize;
+      const pageCases = visibleCases.slice(start,start + similarPageSize);
+      similarRows.innerHTML = pageCases.length ? pageCases.map(item => {
+        const hasParts = (item.parts||[]).some(entry=>entry.name||entry.sku);
         const chips = (item.categories||[]).map(name=>`<span class="issue-chip">${escapeHtml(name)}</span>`).join('');
-        return `<tr><td><button class="case-no" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button><span class="similar-date">報修 ${formatDate(item.reportDate)}</span></td><td><span class="client">${escapeHtml(item.customer)}</span><small>${escapeHtml(item.machine)} · ${escapeHtml(item.address||'未填地址')}</small></td><td><div class="issue-summary">${escapeHtml(item.description||'未填寫故障描述')}</div><div class="issue-chips">${chips||'<span class="issue-chip">未分類</span>'}</div></td><td><div class="part-summary${parts?'':' empty'}">${escapeHtml(parts||'未記錄零件')}</div></td><td><span class="tag ${statusClasses[item.status]||'processing'}">${statusLabels[item.status]||'處理中'}</span></td><td><button class="outline-btn table-action" type="button" data-open-case="${escapeHtml(item.id)}">查看案件</button></td></tr>`;
+        return `<tr><td><button class="case-no" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button><span class="similar-date">報修 ${formatDate(item.reportDate)}</span></td><td><span class="client">${escapeHtml(item.customer)}</span><small>${escapeHtml(item.machine||'—')}</small></td><td><div class="issue-chips">${chips||'<span class="issue-chip">未分類</span>'}</div></td><td><div class="part-summary${hasParts?'':' empty'}">${hasParts?'有':'無'}</div></td><td><span class="tag ${statusClasses[item.status]||'processing'}">${statusLabels[item.status]||'處理中'}</span></td><td><button class="outline-btn table-action" type="button" data-open-case="${escapeHtml(item.id)}">查看案件</button></td></tr>`;
       }).join('') : '<tr><td class="empty-row" colspan="6">沒有符合條件的歷史案件，試試放寬搜尋條件。</td></tr>';
       similarResultCount.textContent = `找到 ${visibleCases.length} 筆相關案件`;
+      similarPageResult.textContent = visibleCases.length ? `顯示 ${start + 1}–${Math.min(start + pageCases.length,visibleCases.length)} / ${visibleCases.length} 筆案件` : '顯示 0 筆案件';
+      similarPager.innerHTML = totalPages > 1 ? `<button type="button" data-similar-page="${similarPage-1}" ${similarPage===1?'disabled':''}>‹</button><button type="button" data-similar-page="${similarPage+1}" ${similarPage===totalPages?'disabled':''}>›</button>` : '';
       const active = [];
       if (keyword) active.push(`關鍵字「${keyword}」`);
-      if (category && category !== 'all') active.push(`類別「${category}」`);
+      if (categoryGroup !== 'all') active.push(`類別「${categoryGroup}」`);
+      if (category !== 'all') active.push(`細項「${category}」`);
       if (machine) active.push(`機型「${machine}」`);
       if (part) active.push(`零件「${part}」`);
       similarActiveFilters.textContent = active.length ? `已套用：${active.join('、')}` : '目前未套用條件';
       renderSimilarCategoryPills();
     }
-    function getResponsibilityRecords() {
-      const records = [];
-      cases.filter(item=>item.status==='closed').forEach(item=>{
-        const seen = new Set();
-        (item.responsibility||[]).forEach(entry=>{
-          const department = String(entry.department||'').trim();
-          [...new Set((entry.reasons||[]).map(reason=>String(reason||'').trim()).filter(Boolean))].forEach(reason=>{
-            const key = `${item.id}|||${department}|||${reason}`;
-            if (!department || seen.has(key)) return;
-            seen.add(key);
-            records.push({item,department,reason});
-          });
-        });
+    const factoryLabels = {TJR:'台灣 TJR',LVTJR:'中國 LVTJR',MASAKI:'日本 MASAKI',THTJR:'泰國 THTJR',INTJR:'印度 INTJR',blank:'未填寫'};
+    const factoryKeys = ['TJR','LVTJR','MASAKI','THTJR','INTJR'];
+    function factoryKey(item) { return factoryLabels[item.shippingFactory] ? item.shippingFactory : 'blank'; }
+    function renderFactoryAnalysis() {
+      if (!factoryRows) return;
+      const counts = Object.fromEntries(factoryKeys.map(key=>[key,0]));
+      for (const item of cases) { const key=factoryKey(item); if (key in counts) counts[key]++; }
+      factoryCards.innerHTML = factoryKeys.map(key=>`<button type="button" class="similar-category-card factory-card${selectedFactory===key?' active':''}" data-factory-card="${key}" aria-pressed="${selectedFactory===key}"><h3><span>${factoryLabels[key]}</span><span class="similar-category-total">${counts[key]} 件</span></h3><div class="similar-category-item"><strong>查看案件</strong><span class="similar-category-count">›</span></div></button>`).join('');
+      const keyword = factoryKeyword.value.trim().toLocaleLowerCase();
+      const status = factoryStatusFilter.value;
+      const visibleCases = [...cases].sort((a,b)=>new Date(b.updated)-new Date(a.updated)).filter(item=>{
+        const searchText = [item.id,item.orderNumber,item.customer,item.machine,item.description,item.handling,(item.categories||[]).join(' ')].join(' ').toLocaleLowerCase();
+        return factoryKey(item) !== 'blank' && (!keyword || searchText.includes(keyword)) && (status==='all' || item.status===status) && (selectedFactory==='all' || factoryKey(item)===selectedFactory);
       });
-      return records;
+      const totalPages = Math.max(1,Math.ceil(visibleCases.length / factoryPageSize));
+      factoryPage = Math.min(factoryPage,totalPages);
+      const start = (factoryPage - 1) * factoryPageSize;
+      const pageCases = visibleCases.slice(start,start + factoryPageSize);
+      factoryRows.innerHTML = pageCases.length ? pageCases.map(item=>`<tr><td><button class="case-no" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button><span class="similar-date">報修 ${formatDate(item.reportDate)}</span></td><td><span class="client">${escapeHtml(item.customer)}</span><small>${escapeHtml(item.machine||'—')}</small></td><td>${escapeHtml(factoryLabels[factoryKey(item)])}</td><td><div class="issue-chips">${(item.categories||[]).map(name=>`<span class="issue-chip">${escapeHtml(name)}</span>`).join('')||'<span class="issue-chip">未分類</span>'}</div></td><td><span class="tag ${statusClasses[item.status]||'processing'}">${statusLabels[item.status]||'處理中'}</span></td><td><button class="outline-btn table-action" type="button" data-open-case="${escapeHtml(item.id)}">查看案件</button></td></tr>`).join('') : '<tr><td class="empty-row" colspan="6">沒有符合條件的案件，試試其他關鍵字、狀態或工廠。</td></tr>';
+      factoryResultCount.textContent = `找到 ${visibleCases.length} 筆案件`;
+      factoryPageResult.textContent = visibleCases.length ? `顯示 ${start + 1}–${Math.min(start + pageCases.length,visibleCases.length)} / ${visibleCases.length} 筆案件` : '顯示 0 筆案件';
+      factoryPager.innerHTML = totalPages > 1 ? `<button type="button" data-factory-page="${factoryPage-1}" ${factoryPage===1?'disabled':''}>‹</button><button type="button" data-factory-page="${factoryPage+1}" ${factoryPage===totalPages?'disabled':''}>›</button>` : '';
+      const active = [];
+      if (selectedFactory !== 'all') active.push(`工廠「${factoryLabels[selectedFactory]}」`);
+      if (keyword) active.push(`關鍵字「${keyword}」`);
+      if (status !== 'all') active.push(`狀態「${statusLabels[status]}」`);
+      factoryActiveFilters.textContent = active.length ? `已套用：${active.join('、')}` : '目前未套用條件';
     }
-    function renderResponsibilityFilterOptions(records = getResponsibilityRecords()) {
+    function renderResponsibilityFilterOptions() {
       const selectedDepartment = responsibilityDepartmentFilter.value || 'all';
-      const selectedReason = responsibilityReasonFilter.value || 'all';
-      const selectedCategory = responsibilityCategoryFilter.value || 'all';
-      const departments = [...new Set([...responsibilityDepartments.map(item=>item.name),...records.map(record=>record.department)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+      const departments = responsibilityAnalysisData.departments.map(item=>item.name);
       responsibilityDepartmentFilter.innerHTML = `<option value="all">全部責任部門</option>${departments.map(name=>`<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('')}`;
       responsibilityDepartmentFilter.value = departments.includes(selectedDepartment) ? selectedDepartment : 'all';
-      const reasons = [...new Set(records.filter(record=>responsibilityDepartmentFilter.value==='all' || record.department===responsibilityDepartmentFilter.value).map(record=>record.reason).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
-      responsibilityReasonFilter.innerHTML = `<option value="all">全部責任原因</option>${reasons.map(name=>`<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('')}`;
-      responsibilityReasonFilter.value = reasons.includes(selectedReason) ? selectedReason : 'all';
-      const categoriesInCases = [...new Set(cases.flatMap(item=>item.categories||[]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
-      responsibilityCategoryFilter.innerHTML = `<option value="all">全部問題類別</option>${categoriesInCases.map(name=>`<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('')}`;
-      responsibilityCategoryFilter.value = categoriesInCases.includes(selectedCategory) ? selectedCategory : 'all';
     }
-    function renderResponsibilityReasonPills(records) {
-      const counts = new Map();
-      records.forEach(record=>{
-        const key = `${record.department}|||${record.reason}`;
-        const current = counts.get(key) || {department:record.department,reason:record.reason,count:0};
-        current.count += 1;
-        counts.set(key,current);
-      });
-      const top = [...counts.values()].sort((a,b)=>b.count-a.count || a.reason.localeCompare(b.reason,'zh-Hant')).slice(0,8);
-      document.getElementById('responsibilityReasonPills').innerHTML = top.length ? top.map(item=>`<button class="category-pill${responsibilityReasonFilter.value===item.reason?' active':''}" type="button" data-responsibility-reason="${escapeHtml(item.reason)}">${escapeHtml(item.department)}／${escapeHtml(item.reason)}<small>${item.count}</small></button>`).join('') : '<span class="field-hint">目前還沒有可統計的責任歸屬。</span>';
-    }
+    let expandedResponsibilityDepartment = '';
     function renderResponsibilityAnalysis() {
       if (!responsibilityRows) return;
-      const records = getResponsibilityRecords();
-      renderResponsibilityFilterOptions(records);
-      const overallCounts = new Map();
-      records.forEach(record=>{
-        const key = `${record.department}|||${record.reason}`;
-        const current = overallCounts.get(key) || {department:record.department,reason:record.reason,count:0};
-        current.count += 1;
-        overallCounts.set(key,current);
-      });
-      const topOverall = [...overallCounts.values()].sort((a,b)=>b.count-a.count || a.reason.localeCompare(b.reason,'zh-Hant'))[0];
-      document.getElementById('responsibilityTopCause').textContent = topOverall ? topOverall.reason : '—';
-      document.getElementById('responsibilityTopCauseNote').textContent = topOverall ? `${topOverall.department}／${topOverall.count} 筆案件` : '尚無統計資料';
-
+      renderResponsibilityFilterOptions();
       const keyword = responsibilityKeyword.value.trim().toLocaleLowerCase();
       const department = responsibilityDepartmentFilter.value;
-      const reason = responsibilityReasonFilter.value;
-      const category = responsibilityCategoryFilter.value;
-      const visibleRecords = records.filter(record=>{
-        const item = record.item;
-        const searchText = [item.id,item.orderNumber,item.customer,item.machine,item.description,item.handling,item.owner,(item.categories||[]).join(' '),record.department,record.reason].join(' ').toLocaleLowerCase();
-        return (!keyword || searchText.includes(keyword)) && (department==='all' || record.department===department) && (reason==='all' || record.reason===reason) && (category==='all' || (item.categories||[]).includes(category));
-      });
-      const filteredCaseIds = new Set(visibleRecords.map(record=>record.item.id));
-      const grouped = new Map();
-      visibleRecords.forEach(record=>{
-        const key = `${record.department}|||${record.reason}`;
-        let group = grouped.get(key);
-        if (!group) { group = {department:record.department,reason:record.reason,cases:new Map(),categories:new Map(),machines:new Map()}; grouped.set(key,group); }
-        group.cases.set(record.item.id,record.item);
-        (record.item.categories||[]).filter(Boolean).forEach(name=>group.categories.set(name,(group.categories.get(name)||0)+1));
-        if (record.item.machine) group.machines.set(record.item.machine,(group.machines.get(record.item.machine)||0)+1);
-      });
-      const topLabels = counts => [...counts.entries()].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0],'zh-Hant')).slice(0,3).map(([name,count])=>`${escapeHtml(name)}（${count}）`).join('、') || '—';
-      const groups = [...grouped.values()].sort((a,b)=>b.cases.size-a.cases.size || a.department.localeCompare(b.department,'zh-Hant') || a.reason.localeCompare(b.reason,'zh-Hant'));
-      responsibilityRows.innerHTML = groups.length ? groups.map(group=>{
-        const recentCase = [...group.cases.values()].sort((a,b)=>new Date(b.updated)-new Date(a.updated))[0];
-        const caseList = [...group.cases.values()].sort((a,b)=>new Date(b.updated)-new Date(a.updated));
-        const caseLinks = caseList.slice(0,4).map(item=>`<button class="case-no" type="button" data-open-case="${escapeHtml(item.id)}">${escapeHtml(item.id)}</button>`).join('');
-        const remaining = caseList.length>4 ? `<span class="field-hint">＋${caseList.length-4} 筆</span>` : '';
-        const percentage = filteredCaseIds.size ? `${Math.round(group.cases.size / filteredCaseIds.size * 100)}%` : '0%';
-        return `<tr><td><strong>${escapeHtml(group.department)}</strong></td><td>${escapeHtml(group.reason)}</td><td><span class="responsibility-count">${group.cases.size}</span><span class="responsibility-count-note">筆案件</span></td><td>${percentage}</td><td><div class="responsibility-summary-list">${topLabels(group.categories)}</div></td><td><div class="responsibility-summary-list">${topLabels(group.machines)}</div></td><td>${recentCase ? `<span class="similar-date">${formatDate(recentCase.reportDate)}</span>` : '—'}</td><td><div class="responsibility-case-links">${caseLinks}${remaining}</div></td></tr>`;
-      }).join('') : '<tr><td class="responsibility-empty-note" colspan="8">目前沒有符合條件的已結案責任歸屬資料。</td></tr>';
-      responsibilityResultCount.textContent = `找到 ${groups.length} 個責任原因，涵蓋 ${filteredCaseIds.size} 筆案件`;
+      const groups = responsibilityAnalysisData.departments;
+      responsibilityRows.innerHTML = groups.length ? groups.map(({name,count,reasons=[]})=>{
+        return `<section class="responsibility-card"><div class="responsibility-card-head"><strong>${escapeHtml(name)}</strong><span class="responsibility-card-total">共 ${count} 件</span></div>${reasons.map(reason=>`<div class="responsibility-reason-summary"><span>${escapeHtml(reason.name)}</span><span>${reason.count} 件</span></div>`).join('')}<div class="responsibility-card-actions"><button class="outline-btn" type="button" data-expand-responsibility="${escapeHtml(name)}">查看案件</button></div></section>`;
+      }).join('') : '<div class="responsibility-empty-note">目前沒有符合條件的已結案責任部門資料。</div>';
+      responsibilityResultCount.textContent = `找到 ${groups.length} 個責任部門，涵蓋 ${responsibilityAnalysisData.caseCount} 筆案件`;
       const active = [];
       if (keyword) active.push(`關鍵字「${keyword}」`);
       if (department !== 'all') active.push(`部門「${department}」`);
-      if (reason !== 'all') active.push(`原因「${reason}」`);
-      if (category !== 'all') active.push(`類別「${category}」`);
       responsibilityActiveFilters.textContent = active.length ? `已套用：${active.join('、')}` : '目前未套用條件';
-      renderResponsibilityReasonPills(records);
+    }
+    function renderResponsibilityCasesModal() {
+      const detail = responsibilityAnalysisData.detail;
+      if (!detail || detail.department!==expandedResponsibilityDepartment) return;
+      responsibilityCasesTitle.textContent = `${detail.department}｜案件清單`;
+      responsibilityCasesNote.textContent = `共 ${detail.total} 筆案件，每頁 ${detail.pageSize} 筆`;
+      const pagination = detail.totalPages>1 ? `<div class="table-footer"><span>顯示 ${(detail.page-1)*detail.pageSize+1}–${Math.min(detail.page*detail.pageSize,detail.total)} / ${detail.total} 筆案件</span><div class="pager"><button type="button" data-responsibility-page="${detail.page-1}" ${detail.page===1?'disabled':''}>‹</button><button type="button" data-responsibility-page="${detail.page+1}" ${detail.page===detail.totalPages?'disabled':''}>›</button></div></div>` : '';
+      responsibilityCasesContent.innerHTML = `<div class="responsibility-case-list">${detail.items.map(item=>`<div class="responsibility-case-item"><strong>${escapeHtml(item.id)}</strong><span>${escapeHtml(item.customer)}<small>${escapeHtml(item.machine||'—')}</small></span><span>${escapeHtml(item.reasons.join('、')||'未填細項')}</span><button class="outline-btn" type="button" data-open-case="${escapeHtml(item.id)}">查看詳細資料</button></div>`).join('') || '<div class="responsibility-empty-note">沒有符合條件的案件。</div>'}</div>${pagination}`;
+    }
+    async function loadResponsibilityAnalysis(detailDepartment = '', page = 1) {
+      const params = new URLSearchParams({keyword:responsibilityKeyword.value.trim(),pageSize:String(responsibilityPageSize)});
+      if (responsibilityDepartmentFilter.value !== 'all') params.set('department',responsibilityDepartmentFilter.value);
+      if (detailDepartment) { params.set('detailDepartment',detailDepartment); params.set('page',String(page)); }
+      responsibilityRows.innerHTML = '<div class="responsibility-empty-note">資料載入中…</div>';
+      try {
+        const result = await apiRequest(`/api/analysis/responsibility?${params}`,{method:'GET',headers:{}});
+        responsibilityAnalysisData = result.data || {departments:[],caseCount:0,detail:null};
+        renderResponsibilityAnalysis();
+        if (detailDepartment) renderResponsibilityCasesModal();
+      } catch (error) {
+        responsibilityRows.innerHTML = `<div class="responsibility-empty-note">${escapeHtml(error.message||'無法載入責任探討資料。')}</div>`;
+      }
     }
     function renderCategoryManager() {
       if (!categoryRows) return;
@@ -1239,10 +1303,12 @@
     }
     function renderGroupManager() {
       if (!groupRows) return;
-      groupRows.innerHTML = groups.map(group=>{
-        const usage = categories.filter(category=>(category.group||'待確認')===group.name).length;
+      groupRows.innerHTML = groups.map((group,index)=>{
+        const groupCategories = categories.filter(category=>(category.group||'待確認')===group.name);
         const action = group.name==='待確認' ? '<small>系統保留</small>' : (isAdmin ? `<div class="category-actions"><button class="outline-btn" type="button" data-edit-group="${escapeHtml(group.name)}">編輯</button><button class="outline-btn danger-btn" type="button" data-delete-group="${escapeHtml(group.name)}">刪除</button></div>` : '<small>唯讀</small>');
-        return `<div class="group-item"><div><strong>${escapeHtml(group.name)}</strong><small>${usage} 個問題類別</small></div>${action}</div>`;
+        const categoryList = groupCategories.length ? `<div class="responsibility-reason-list">${groupCategories.map(category=>`<div class="responsibility-reason-item"><span>${escapeHtml(category.name)}${category.pending?'（待確認）':''}</span>${isAdmin?`<div class="responsibility-actions"><button class="outline-btn" type="button" data-edit-category="${escapeHtml(category.name)}">編輯</button>${category.pending?`<button class="outline-btn" type="button" data-confirm-category="${escapeHtml(category.name)}">確認</button>`:''}<button class="outline-btn danger-btn" type="button" data-delete-category="${escapeHtml(category.name)}">刪除</button></div>`:''}</div>`).join('')}</div>` : '<small>尚無問題細項</small>';
+        const addCategoryForm = isAdmin ? `<form class="responsibility-reason-form" data-add-category-group="${escapeHtml(group.name)}"><input name="category" required placeholder="新增 ${escapeHtml(group.name)} 的問題細項" /><button class="outline-btn" type="submit">新增細項</button></form>` : '';
+        return `<div class="responsibility-item category-group-card ${index % 2 ? 'category-tone-b' : 'category-tone-a'}"><div class="responsibility-department-head"><div><strong>${escapeHtml(group.name)}</strong></div>${action}</div>${categoryList}${addCategoryForm}</div>`;
       }).join('') || '<div class="field-hint">目前沒有分類族群。</div>';
     }
     function renderOwnerOptions(selected = '') {
@@ -1269,12 +1335,12 @@
     }
     function renderResponsibilityOptions() {
       const panel = document.getElementById('responsibilityOptionList');
-      panel.innerHTML = responsibilityDepartments.map(department => {
+      panel.innerHTML = responsibilityDepartments.map((department,index) => {
         const reasons = responsibilityReasons.filter(reason=>reason.department===department.name);
         const departmentActions = isAdmin ? `<div class="responsibility-actions"><button class="outline-btn" type="button" data-toggle-department="${escapeHtml(department.name)}">${department.active?'停用':'啟用'}</button><button class="outline-btn danger-btn" type="button" data-delete-department="${escapeHtml(department.name)}">刪除部門</button></div>` : '';
         const reasonList = reasons.map(reason=>`<div class="responsibility-reason-item"><span>${escapeHtml(reason.name)} ${reason.active?'':'（已停用）'}</span>${isAdmin?`<div class="responsibility-actions"><button class="outline-btn" type="button" data-reason-department="${escapeHtml(department.name)}" data-reason-name="${escapeHtml(reason.name)}">${reason.active?'停用':'啟用'}</button><button class="outline-btn danger-btn" type="button" data-delete-reason-department="${escapeHtml(department.name)}" data-delete-reason-name="${escapeHtml(reason.name)}">刪除</button></div>`:''}</div>`).join('') || '<small>尚無原因</small>';
         const addReasonForm = isAdmin ? `<form class="responsibility-reason-form" data-add-reason-department="${escapeHtml(department.name)}"><input name="reason" required placeholder="新增 ${escapeHtml(department.name)} 的責任原因" /><button class="outline-btn" type="submit">新增原因</button></form>` : '';
-        return `<div class="responsibility-item"><div class="responsibility-department-head"><strong>${escapeHtml(department.name)} ${department.active?'':'（已停用）'}</strong>${departmentActions}</div><div class="responsibility-reason-list">${reasonList}</div>${addReasonForm}</div>`;
+        return `<div class="responsibility-item responsibility-group-card ${index % 2 ? 'category-tone-b' : 'category-tone-a'}"><div class="responsibility-department-head"><strong>${escapeHtml(department.name)} ${department.active?'':'（已停用）'}</strong>${departmentActions}</div><div class="responsibility-reason-list">${reasonList}</div>${addReasonForm}</div>`;
       }).join('') || '<p>尚未建立責任部門。</p>';
     }
     function renderPartOptions() {
@@ -1338,25 +1404,28 @@
       if (currentRole === 'guest' && ['masters','categories','parts','staff','responsibility-options'].includes(view)) return;
       currentView = view;
       const showingSimilar = view === 'similar';
+      const showingFactories = view === 'factories';
       const showingResponsibility = view === 'responsibility';
       const showingCategories = view === 'categories';
       const showingParts = view === 'parts';
       const showingMasters = view === 'masters';
       const showingStaff = view === 'staff';
       const showingResponsibilityOptions = view === 'responsibility-options';
-      overviewView.hidden = showingSimilar || showingResponsibility || showingCategories || showingParts || showingMasters || showingStaff || showingResponsibilityOptions;
+      overviewView.hidden = showingSimilar || showingFactories || showingResponsibility || showingCategories || showingParts || showingMasters || showingStaff || showingResponsibilityOptions;
       similarIssuesView.hidden = !showingSimilar;
+      factoryAnalysisView.hidden = !showingFactories;
       responsibilityView.hidden = !showingResponsibility;
       categoryView.hidden = !showingCategories;
       partsView.hidden = !showingParts;
       mastersView.hidden = !showingMasters;
       staffView.hidden = !showingStaff;
       responsibilityOptionsView.hidden = !showingResponsibilityOptions;
-      pageTitle.textContent = showingSimilar ? '同類型問題' : showingResponsibility ? '責任探討' : showingCategories ? '問題類別管理' : showingParts ? '零件清單管理' : showingMasters ? '客戶與機型管理' : showingStaff ? '人員管理' : showingResponsibilityOptions ? '責任歸屬管理' : '案件總覽';
-      pageEyebrow.textContent = showingSimilar ? 'SERVICE DESK · CASE KNOWLEDGE' : showingResponsibility ? 'SERVICE DESK · RESPONSIBILITY ANALYSIS' : showingCategories || showingParts || showingMasters || showingStaff || showingResponsibilityOptions ? 'SERVICE DESK · MASTER DATA' : 'SERVICE DESK · Update10-maintain';
+      pageTitle.textContent = showingSimilar ? '同類型問題' : showingFactories ? '出貨工廠分析' : showingResponsibility ? '責任探討' : showingCategories ? '問題類別管理' : showingParts ? '零件清單管理' : showingMasters ? '客戶與機型管理' : showingStaff ? '人員管理' : showingResponsibilityOptions ? '責任歸屬管理' : '案件總覽';
+      pageEyebrow.textContent = showingSimilar ? 'SERVICE DESK · CASE KNOWLEDGE' : showingFactories ? 'SERVICE DESK · SHIPPING FACTORY ANALYSIS' : showingResponsibility ? 'SERVICE DESK · RESPONSIBILITY ANALYSIS' : showingCategories || showingParts || showingMasters || showingStaff || showingResponsibilityOptions ? 'SERVICE DESK · MASTER DATA' : 'SERVICE DESK · Process-Update11-excel';
       document.querySelectorAll('.nav-item[data-view]').forEach(button=>button.classList.toggle('active', button.dataset.view===view));
       if (showingSimilar) { renderSimilarFilterOptions(); renderSimilarIssues(); }
-      if (showingResponsibility) renderResponsibilityAnalysis();
+      if (showingFactories) renderFactoryAnalysis();
+      if (showingResponsibility) loadResponsibilityAnalysis();
       if (showingCategories) renderCategoryManager();
       if (showingParts) renderPartsManager();
       if (showingMasters) renderMasters();
@@ -1392,8 +1461,7 @@
       document.getElementById('saveCase').textContent = '建立案件';
       document.getElementById('reportDate').value = new Date().toISOString().slice(0,10);
       document.getElementById('caseCurrentTime').textContent = formatFormDateTime(new Date());
-      document.getElementById('caseIsTest').checked = false;
-      const ownName = currentRole === 'sales' && currentUserName && staff.some(person=>person.name===currentUserName) ? currentUserName : '';
+      const ownName = currentRole !== 'guest' ? currentUserName : '';
       renderOwnerOptions(ownName);
     }
     function openForm(caseId = null) {
@@ -1403,8 +1471,7 @@
         if (!item) return;
         editingId = caseId; form.dataset.caseId = caseId;
         document.getElementById('saveCase').textContent = '儲存修改';
-        for (const [key,id] of Object.entries({customer:'customer',machine:'machine',contact:'contact',phone:'phone',email:'email',address:'address',warranty:'warranty',orderNumber:'orderNumber',manufacturedDate:'manufacturedDate',reportDate:'reportDate',serviceDate:'serviceDate',owner:'owner',description:'description'})) document.getElementById(id).value = item[key] || '';
-        document.getElementById('caseIsTest').checked = item.isTest === true;
+        for (const [key,id] of Object.entries({customer:'customer',machine:'machine',contact:'contact',phone:'phone',email:'email',shippingFactory:'shippingFactory',address:'address',warranty:'warranty',orderNumber:'orderNumber',manufacturedDate:'manufacturedDate',reportDate:'reportDate',serviceDate:'serviceDate',owner:'owner',description:'description'})) document.getElementById(id).value = item[key] || '';
         selectedCustomer = customers.find(entry=>entry.name===item.customer) || null;
         renderWarrantyOptions(item.customer);
         renderOwnerOptions(item.owner||'');
@@ -1428,8 +1495,8 @@
       const canManageAttachments = canEditCase(detailItem);
       const canOpenCaseFolder = ['admin','sales','service'].includes(currentRole);
       const list = attachments.length ? `<div class="attachment-list">${attachments.map(file=>{ const message = file.messageId && detailItem?.messages?.find(entry=>entry.id===file.messageId); const canDelete = file.messageId ? message?.authorName===currentUserName && message?.authorRole===currentRole : canManageAttachments; return `<div class="attachment-item"><div><strong>${escapeHtml(file.originalName)}</strong><small>${escapeHtml(file.mimeType||'檔案')} · ${formatBytes(file.size)} · ${escapeHtml(formatUpdated(file.uploadedAt))}${file.messageId?' · 留言附件':''}</small></div><div class="attachment-actions"><a class="outline-btn" href="/api/cases/${encodeURIComponent(activeDetailId)}/attachments/${file.id}" download>下載</a>${canDelete?`<button class="outline-btn danger-btn" type="button" data-delete-attachment="${file.id}">${file.messageId?'移除':'刪除'}</button>`:''}</div></div>`; }).join('')}</div>` : '<div class="inquiry-empty">目前尚未上傳附件。</div>';
-      const attachmentActions = `${canManageAttachments?'<input id="detailAttachmentInput" type="file" accept="image/*,video/*" multiple hidden><button class="outline-btn" type="button" id="uploadAttachments">＋ 上傳附件</button>':''}${canOpenCaseFolder?'<button class="outline-btn" type="button" id="openCaseFolder">售服端開啟資料夾</button>':''}${!canManageAttachments&&!canOpenCaseFolder?'<span class="field-hint">可下載檔案</span>':''}`;
-      panel.innerHTML = `<div class="detail-block"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><small>附件</small><strong>${attachments.length} 個檔案</strong></div><div class="attachment-actions">${attachmentActions}</div></div>${list}<div class="field-hint">包含一般附件與留言附件；檔案實際儲存在伺服器。單檔上限 200 MB，僅接受圖片與影片。</div></div>`;
+      const attachmentActions = `${canManageAttachments?'<input id="detailAttachmentInput" type="file" accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" multiple hidden><button class="outline-btn" type="button" id="uploadAttachments">＋ 上傳附件</button>':''}${canOpenCaseFolder?'<button class="outline-btn" type="button" id="openCaseFolder">售服端開啟資料夾</button>':''}${!canManageAttachments&&!canOpenCaseFolder?'<span class="field-hint">可下載檔案</span>':''}`;
+      panel.innerHTML = `<div class="detail-block"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><small>附件</small><strong>${attachments.length} 個檔案</strong></div><div class="attachment-actions">${attachmentActions}</div></div>${list}<div class="field-hint">包含一般附件與留言附件；檔案實際儲存在伺服器。單檔上限 200 MB，接受圖片、影片、Word、Excel、PowerPoint 與 PDF。</div></div>`;
       if (canManageAttachments) {
         const input = document.getElementById('detailAttachmentInput');
         document.getElementById('uploadAttachments').addEventListener('click',()=>input.click());
@@ -1480,8 +1547,8 @@
     function renderMessagePanel(item) {
       const canAdd = currentRole !== 'guest';
       const messages = item.messages || [];
-      const list = messages.length ? messages.map(message => { const canEdit = canAdd && message.authorName===currentUserName && message.authorRole===currentRole; const messageMedia = (message.attachments || []).map(file => { const url = `/api/cases/${encodeURIComponent(item.id)}/attachments/${file.id}?inline=1`; const remove = canEdit ? `<button class="message-media-delete" type="button" data-delete-message-attachment="${file.id}">移除</button>` : ''; const media = String(file.mimeType||'').startsWith('video/') ? `<div class="message-video-card"><video controls preload="metadata"><source src="${url}" type="${escapeHtml(file.mimeType)}">此瀏覽器無法預覽影片。</video><a href="${url}" target="_blank" rel="noopener" title="開啟 ${escapeHtml(file.originalName)}">▶ ${escapeHtml(file.originalName)}</a></div>` : `<a class="message-image-link" href="${url}" target="_blank" rel="noopener" title="開啟 ${escapeHtml(file.originalName)}"><img src="${url}" alt="${escapeHtml(file.originalName)}" loading="lazy"></a>`; return `<div class="message-media-item">${media}${remove}</div>`; }).join(''); return `<div class="message-item ${message.authorName===currentUserName?'mine':''}" data-message-id="${message.id}"><div class="message-meta"><strong>${escapeHtml(message.authorName||'—')}</strong><span>${escapeHtml(formatUpdated(message.createdAt))}</span></div><p class="message-content">${escapeHtml(message.content)}</p>${messageMedia?`<div class="message-media">${messageMedia}</div><div class="message-media-note">點擊圖片可放大；影片可直接預覽或另開播放。</div>`:''}${canEdit?`<div class="message-actions"><button class="outline-btn" type="button" data-edit-message="${message.id}">編輯</button></div>`:''}</div>`; }).join('') : '<div class="inquiry-empty">尚未有留言，開始這段案件對話吧。</div>';
-      const composer = canAdd ? '<div class="message-form-wrap"><form class="message-form" id="messageForm"><textarea id="messageContent" maxlength="5000" required placeholder="輸入留言…"></textarea><input id="messageAttachmentInput" type="file" accept="image/*,video/*" multiple hidden><button class="outline-btn" type="button" data-choose-message-attachments>＋ 附件</button><button class="primary-btn" type="submit">送出留言</button></form><div class="message-image-selection" id="messageAttachmentSelection">可選擇圖片或影片，會顯示在這則留言內。</div></div>' : '<div class="field-hint">登入後即可新增留言。</div>';
+      const list = messages.length ? messages.map(message => { const canEdit = canAdd && message.authorName===currentUserName && message.authorRole===currentRole; const messageMedia = (message.attachments || []).map(file => { const url = `/api/cases/${encodeURIComponent(item.id)}/attachments/${file.id}?inline=1`; const remove = canEdit ? `<button class="message-media-delete" type="button" data-delete-message-attachment="${file.id}">移除</button>` : ''; const type = String(file.mimeType||''); const media = type.startsWith('video/') ? `<div class="message-video-card"><video controls preload="metadata"><source src="${url}" type="${escapeHtml(type)}">此瀏覽器無法預覽影片。</video><a href="${url}" target="_blank" rel="noopener" title="開啟 ${escapeHtml(file.originalName)}">▶ ${escapeHtml(file.originalName)}</a></div>` : type.startsWith('image/') ? `<a class="message-image-link" href="${url}" target="_blank" rel="noopener" title="開啟 ${escapeHtml(file.originalName)}"><img src="${url}" alt="${escapeHtml(file.originalName)}" loading="lazy"></a>` : `<a class="message-file-card" href="/api/cases/${encodeURIComponent(item.id)}/attachments/${file.id}" download title="下載 ${escapeHtml(file.originalName)}"><strong>📄 ${escapeHtml(file.originalName)}</strong><small>${formatBytes(file.size)} · 下載檔案</small></a>`; return `<div class="message-media-item">${media}${remove}</div>`; }).join(''); return `<div class="message-item ${message.authorName===currentUserName?'mine':''}" data-message-id="${message.id}"><div class="message-meta"><strong>${escapeHtml(message.authorName||'—')}</strong><span>${escapeHtml(formatUpdated(message.createdAt))}</span></div><p class="message-content">${escapeHtml(message.content)}</p>${messageMedia?`<div class="message-media">${messageMedia}</div><div class="message-media-note">圖片可放大，影片可預覽，文件可下載。</div>`:''}${canEdit?`<div class="message-actions"><button class="outline-btn" type="button" data-edit-message="${message.id}">編輯</button></div>`:''}</div>`; }).join('') : '<div class="inquiry-empty">尚未有留言，開始這段案件對話吧。</div>';
+      const composer = canAdd ? '<div class="message-form-wrap"><form class="message-form" id="messageForm"><textarea id="messageContent" maxlength="5000" required placeholder="輸入留言…"></textarea><input id="messageAttachmentInput" type="file" accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" multiple hidden><button class="outline-btn" type="button" data-choose-message-attachments>＋ 附件</button><button class="primary-btn" type="submit">送出留言</button></form><div class="message-image-selection" id="messageAttachmentSelection">可選擇圖片、影片、Word、Excel、PowerPoint 或 PDF，會顯示在這則留言內。</div></div>' : '<div class="field-hint">登入後即可新增留言。</div>';
       return `<div class="detail-block"><small>案件留言</small><div class="message-list">${list}</div>${composer}</div>`;
     }
     function responsibilityReasonOptions(department, selected = '') {
@@ -1561,10 +1628,9 @@
       const assignmentOptions = staff.filter(person=>person.active!==false).map(person=>`<option value="${escapeHtml(person.name)}" ${person.name===(item.assignedTo||item.owner)?'selected':''}>${escapeHtml(person.name)}</option>`).join('');
       const assignmentPanel = currentRole === 'admin' ? `<div class="detail-block"><small>目前負責人（僅管理員可改派）</small><div class="settings-row"><label><select id="caseAssignee">${assignmentOptions}</select></label><button class="outline-btn" type="button" id="saveCaseAssignee">儲存負責人</button></div></div>` : '';
       const summaryItems = [
-        ['訂單號碼',item.orderNumber],['出廠日期',item.manufacturedDate],['保修卡號',item.warranty],['客戶聯絡人',item.contact],
+        ['訂單號碼',item.orderNumber],['出貨工廠',factoryLabels[factoryKey(item)]],['出廠日期',item.manufacturedDate],['保修卡號',item.warranty],['客戶聯絡人',item.contact],
         ['聯絡電話',item.phone],['Email',item.email],['報修日期',item.reportDate],['服務日期',item.serviceDate]
       ];
-      if (item.isTest) summaryItems.push(['資料標記','測試案件']);
       const summary = `<section class="detail-summary collapsed" id="detailSummary"><div class="detail-summary-card"><div class="detail-summary-body"><div class="detail-summary-grid">${summaryItems.map(([label,value])=>`<div class="detail-summary-item"><small>${label}</small><strong title="${escapeHtml(value||'—')}">${escapeHtml(value||'—')}</strong></div>`).join('')}</div><div class="detail-summary-address"><small>維修地址</small><strong>${escapeHtml(item.address||'—')}</strong></div></div></div></section>`;
       const isClosed = item.status === 'closed';
       const descriptionPanel = `<div class="detail-block"><small>故障描述</small><p>${escapeHtml(item.description||'—')}</p></div>`;
@@ -1582,11 +1648,26 @@
       renderAttachments([]);
       loadAttachments(caseId);
     }
+    let closeCaseSelectedCategories = [];
+    let closeCaseSelectedResponsibility = [];
+    function renderCloseCaseSelections() {
+      document.getElementById('closeCaseCategories').innerHTML = closeCaseSelectedCategories.map((name,index)=>`<button type="button" data-remove-close-category="${index}" aria-label="移除問題類別 ${escapeHtml(name)}">${escapeHtml(name)} ×</button>`).join('') || '<span class="field-hint">尚未選擇。</span>';
+      document.getElementById('closeCaseResponsibilities').innerHTML = closeCaseSelectedResponsibility.map((entry,index)=>`<button type="button" data-remove-close-responsibility="${index}" aria-label="移除責任歸屬 ${escapeHtml(entry.department)} ${escapeHtml(entry.reason)}">${escapeHtml(entry.department)}｜${escapeHtml(entry.reason||'未選原因')} ×</button>`).join('') || '<span class="field-hint">尚未選擇。</span>';
+    }
     function openCloseCaseDialog() {
       const item = cases.find(entry=>entry.id===activeDetailId);
       if (!item) return;
       document.getElementById('closeCaseStatus').textContent = '';
       document.getElementById('closeCaseHandling').value = item.handling || '';
+      closeCaseSelectedCategories = [...(item.categories||[])];
+      closeCaseSelectedResponsibility = (item.responsibility||[]).flatMap(entry=>entry.reasons?.length ? entry.reasons.map(reason=>({department:entry.department,reason})) : [{department:entry.department,reason:''}]);
+      document.getElementById('closeCaseCategoryGroup').innerHTML = detailCategoryGroupOptions();
+      document.getElementById('closeCaseCategoryItem').innerHTML = detailCategoryItemOptions('');
+      document.getElementById('closeCaseCategoryItem').disabled = true;
+      document.getElementById('closeCaseDepartment').innerHTML = responsibilityDepartmentOptions();
+      document.getElementById('closeCaseReason').innerHTML = responsibilityReasonOptions('');
+      document.getElementById('closeCaseReason').disabled = true;
+      renderCloseCaseSelections();
       closeCaseBackdrop.classList.add('open');
       document.getElementById('closeCaseHandling').focus();
     }
@@ -1742,10 +1823,11 @@
     document.getElementById('loginNameGrid').addEventListener('click',event=>{const departmentButton=event.target.closest('[data-login-department]');if(departmentButton){activeLoginDepartment=departmentButton.dataset.loginDepartment;document.getElementById('loginName').value='';loginStatus.textContent='';renderLoginPeople();return;}const button=event.target.closest('[data-login-name]');if(!button)return;document.getElementById('loginName').value=button.dataset.loginName;document.querySelectorAll('.login-name-choice').forEach(choice=>choice.classList.toggle('selected',choice===button));loginStatus.textContent='';document.getElementById('adminPassword').focus();});
     loginForm.addEventListener('submit',async event=>{event.preventDefault();const name=document.getElementById('loginName').value;if(!name){loginStatus.textContent='請先選擇姓名。';return;}loginStatus.textContent='登入中…';try{await loginAdmin(document.getElementById('adminPassword').value,name);loginBackdrop.classList.remove('open');}catch(error){loginStatus.textContent=error.message||'登入失敗。';}});
     document.querySelectorAll('.nav-item[data-view]').forEach(button=>button.addEventListener('click',()=>switchView(button.dataset.view)));
-    document.getElementById('openDataModal').addEventListener('click',async()=>{setDataStatus('');dataModal.classList.add('open');await refreshTestCaseCount();});
+    document.getElementById('openDataModal').addEventListener('click',()=>{setDataStatus('');dataModal.classList.add('open');});
     document.getElementById('closeDataModal').addEventListener('click',()=>dataModal.classList.remove('open'));
     dataModal.addEventListener('click',event=>{if(event.target===dataModal) dataModal.classList.remove('open');});
     document.getElementById('downloadBackup').addEventListener('click',downloadBackup);
+    document.getElementById('downloadAiKnowledge').addEventListener('click',downloadAiKnowledge);
     document.getElementById('selectRestore').addEventListener('click',()=>restoreFile.click());
     restoreFile.addEventListener('change',event=>{const [file]=event.target.files;if(file) restoreBackup(file);});
     const cancelCaseForm = () => {
@@ -1770,19 +1852,6 @@
       for (const key of ['contact','phone','email','address']) document.getElementById(key).value = item[key]||'';
     });
     document.getElementById('warranty').addEventListener('input',event=>selectWarranty(event.target.value));
-    document.getElementById('testDeletePhrase').addEventListener('input',refreshTestCaseCount);
-    document.getElementById('deleteTestCases').addEventListener('click',async()=>{
-      if (document.getElementById('testDeletePhrase').value !== '刪除測試資料') return;
-      const count = Number((await apiRequest('/api/test-data/count',{method:'GET',headers:{}})).data?.cases)||0;
-      if (!count || !confirm(`確定清除 ${count} 筆已標記的測試案件及其附件嗎？正式案件、客戶、機台和保修卡不會刪除。此操作無法復原。`)) return;
-      try {
-        const result = await apiRequest('/api/test-data',{method:'DELETE',body:'{}'});
-        document.getElementById('testDeletePhrase').value='';
-        setDataStatus(`已清除 ${result.data.deleted} 筆測試案件及其附件。`);
-        await loadState();
-        await refreshTestCaseCount();
-      } catch (error) { alert(error.message||'清除測試資料失敗。'); }
-    });
     document.getElementById('caseForm').addEventListener('submit', async event => {
       event.preventDefault();
       const now = new Date();
@@ -1790,8 +1859,8 @@
       const dateCode = (reportDate||now.toISOString().slice(0,10)).replaceAll('-','');
       const nextId = editingId || `SV-${dateCode}-${String(cases.filter(item=>item.id.startsWith(`SV-${dateCode}-`)).length+1).padStart(3,'0')}`;
       const existingItem = editingId ? cases.find(entry=>entry.id===editingId) : null;
-      const item = {id:nextId,customer:document.getElementById('customer').value.trim(),machine:document.getElementById('machine').value.trim(),contact:document.getElementById('contact').value.trim(),phone:document.getElementById('phone').value.trim(),email:document.getElementById('email').value.trim(),address:document.getElementById('address').value.trim(),warranty:document.getElementById('warranty').value.trim(),orderNumber:document.getElementById('orderNumber').value.trim(),manufacturedDate:document.getElementById('manufacturedDate').value,improvementUnit:editingId ? existingItem?.improvementUnit || '' : '',reportDate,serviceDate:document.getElementById('serviceDate').value,owner:document.getElementById('owner').value,status:editingId ? existingItem?.status || 'processing' : 'processing',currentHandler:editingId ? existingItem?.currentHandler || 'service' : 'service',pendingAction:editingId ? existingItem?.pendingAction || '' : 'service',isTest:document.getElementById('caseIsTest').checked,categories:editingId ? existingItem?.categories || [] : [],description:document.getElementById('description').value.trim(),handling:editingId ? existingItem?.handling || '' : '',inquiries:editingId ? existingItem?.inquiries || [] : [],messages:editingId ? existingItem?.messages || [] : [],parts:editingId ? existingItem?.parts || [] : [],updated:now.toISOString()};
-      if (currentRole === 'sales' || currentRole === 'service') {
+      const item = {id:nextId,customer:document.getElementById('customer').value.trim(),machine:document.getElementById('machine').value.trim(),contact:document.getElementById('contact').value.trim(),phone:document.getElementById('phone').value.trim(),email:document.getElementById('email').value.trim(),shippingFactory:document.getElementById('shippingFactory').value,address:document.getElementById('address').value.trim(),warranty:document.getElementById('warranty').value.trim(),orderNumber:document.getElementById('orderNumber').value.trim(),manufacturedDate:document.getElementById('manufacturedDate').value,improvementUnit:editingId ? existingItem?.improvementUnit || '' : '',reportDate,serviceDate:document.getElementById('serviceDate').value,owner:document.getElementById('owner').value,status:editingId ? existingItem?.status || 'processing' : 'processing',currentHandler:editingId ? existingItem?.currentHandler || 'service' : 'service',pendingAction:editingId ? existingItem?.pendingAction || '' : 'service',isTest:editingId ? Boolean(existingItem?.isTest) : false,categories:editingId ? existingItem?.categories || [] : [],description:document.getElementById('description').value.trim(),handling:editingId ? existingItem?.handling || '' : '',inquiries:editingId ? existingItem?.inquiries || [] : [],messages:editingId ? existingItem?.messages || [] : [],parts:editingId ? existingItem?.parts || [] : [],updated:now.toISOString()};
+      if (currentRole === 'sales' || currentRole === 'service' || currentRole === 'admin' && !editingId) {
         try {
           const url = editingId ? `/api/cases/${encodeURIComponent(editingId)}/edit` : '/api/cases';
           item.expectedUpdated = editingId ? cases.find(entry=>entry.id===editingId)?.updated : undefined;
@@ -1869,14 +1938,53 @@
     document.getElementById('closeCaseDialog').addEventListener('click',()=>closeCaseBackdrop.classList.remove('open'));
     document.getElementById('cancelCloseCase').addEventListener('click',()=>closeCaseBackdrop.classList.remove('open'));
     closeCaseBackdrop.addEventListener('click',event=>{if(event.target===closeCaseBackdrop) closeCaseBackdrop.classList.remove('open');});
+    document.getElementById('closeCaseCategoryGroup').addEventListener('change',event=>{
+      const picker = document.getElementById('closeCaseCategoryItem');
+      picker.innerHTML = detailCategoryItemOptions(event.target.value);
+      picker.disabled = !event.target.value;
+    });
+    document.getElementById('closeCaseDepartment').addEventListener('change',event=>{
+      const picker = document.getElementById('closeCaseReason');
+      picker.innerHTML = responsibilityReasonOptions(event.target.value);
+      picker.disabled = !event.target.value;
+    });
+    document.getElementById('addCloseCaseCategory').addEventListener('click',()=>{
+      const name = document.getElementById('closeCaseCategoryItem').value;
+      if (!name || closeCaseSelectedCategories.includes(name)) return;
+      closeCaseSelectedCategories.push(name);
+      renderCloseCaseSelections();
+      document.getElementById('closeCaseCategoryItem').value = '';
+    });
+    document.getElementById('addCloseCaseResponsibility').addEventListener('click',()=>{
+      const department = document.getElementById('closeCaseDepartment').value;
+      const reason = document.getElementById('closeCaseReason').value;
+      const status = document.getElementById('closeCaseStatus');
+      if (!department || !reason) { status.textContent = '請先選擇責任部門與原因。'; return; }
+      if (closeCaseSelectedResponsibility.some(entry=>entry.department===department && entry.reason===reason)) return;
+      if (closeCaseSelectedResponsibility.length >= 5) { status.textContent = '責任歸屬最多加入 5 組。'; return; }
+      closeCaseSelectedResponsibility.push({department,reason});
+      status.textContent = '';
+      renderCloseCaseSelections();
+      document.getElementById('closeCaseReason').value = '';
+    });
+    closeCaseBackdrop.addEventListener('click',event=>{
+      const category = event.target.closest('[data-remove-close-category]');
+      const responsibility = event.target.closest('[data-remove-close-responsibility]');
+      if (category) closeCaseSelectedCategories.splice(Number(category.dataset.removeCloseCategory),1);
+      if (responsibility) closeCaseSelectedResponsibility.splice(Number(responsibility.dataset.removeCloseResponsibility),1);
+      if (category || responsibility) renderCloseCaseSelections();
+    });
     closeCaseForm.addEventListener('submit',async event=>{
       event.preventDefault();
       const handling = document.getElementById('closeCaseHandling').value.trim();
       const status = document.getElementById('closeCaseStatus');
       if (!handling) { status.textContent = '請填寫處理情況。'; document.getElementById('closeCaseHandling').focus(); return; }
+      const categories = closeCaseSelectedCategories;
+      const responsibility = [...new Set(closeCaseSelectedResponsibility.map(entry=>entry.department))].map(department=>({department,reasons:closeCaseSelectedResponsibility.filter(entry=>entry.department===department).map(entry=>entry.reason).filter(Boolean)}));
+      if (closeCaseSelectedResponsibility.length > 5) { status.textContent = '責任歸屬最多加入 5 組。'; return; }
       status.textContent = '結案中…';
       try {
-        await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/transition`,{method:'POST',body:JSON.stringify({action:'close',handling})});
+        await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/transition`,{method:'POST',body:JSON.stringify({action:'close',handling,categories,responsibility})});
         closeCaseBackdrop.classList.remove('open');
         await loadState();
         openDetail(activeDetailId);
@@ -2041,7 +2149,7 @@
       if (event.target.matches('#messageAttachmentInput')) {
         const status = document.getElementById('messageAttachmentSelection');
         const files = [...event.target.files];
-        if (status) status.textContent = files.length ? `已選擇 ${files.length} 個附件：${files.map(file=>file.name).join('、')}` : '可選擇圖片或影片，會顯示在這則留言內。';
+        if (status) status.textContent = files.length ? `已選擇 ${files.length} 個附件：${files.map(file=>file.name).join('、')}` : '可選擇圖片、影片、Word、Excel、PowerPoint 或 PDF，會顯示在這則留言內。';
         return;
       }
       if (event.target.matches('[data-case-category-group]')) {
@@ -2109,6 +2217,7 @@
       catch (error) { alert(error.message||'問答紀錄儲存失敗。'); }
     });
     similarRows.addEventListener('click', event => { const button=event.target.closest('[data-open-case]'); if(button) openDetail(button.dataset.openCase); });
+    factoryRows.addEventListener('click', event => { const button=event.target.closest('[data-open-case]'); if(button) openDetail(button.dataset.openCase); });
     document.getElementById('closeDetail').addEventListener('click',()=>detailBackdrop.classList.remove('open'));
     document.getElementById('doneDetail').addEventListener('click',()=>detailBackdrop.classList.remove('open'));
     document.getElementById('detailContent').addEventListener('click',async event=>{ const button=event.target.closest('#saveCaseAssignee'); if (!button || !activeDetailId) return; button.disabled=true; try { await apiRequest(`/api/cases/${encodeURIComponent(activeDetailId)}/assign`,{method:'PUT',body:JSON.stringify({assignedTo:document.getElementById('caseAssignee').value})}); await loadState(); openDetail(activeDetailId); } catch(error) { alert(error.message||'改派失敗。'); button.disabled=false; } });
@@ -2131,7 +2240,7 @@
     document.getElementById('closePrint').addEventListener('click',()=>printBackdrop.classList.remove('open'));
     printBackdrop.addEventListener('click',event=>{if(event.target===printBackdrop) printBackdrop.classList.remove('open');});
     document.getElementById('confirmPrint').addEventListener('click',()=>window.print());
-    document.getElementById('openCategoryModal').addEventListener('click',()=>openCategoryForm());
+    document.getElementById('openCategoryModal').addEventListener('click',()=>openGroupForm());
     document.getElementById('closeCategoryModal').addEventListener('click',()=>categoryModal.classList.remove('open'));
     document.getElementById('cancelCategoryModal').addEventListener('click',()=>categoryModal.classList.remove('open'));
     categoryModal.addEventListener('click',event=>{if(event.target===categoryModal) categoryModal.classList.remove('open');});
@@ -2200,9 +2309,39 @@
         renderCategoryManager();
       }
     });
+    groupRows.addEventListener('submit',event=>{
+      const form = event.target.closest('[data-add-category-group]');
+      if (!form) return;
+      event.preventDefault();
+      const group = form.dataset.addCategoryGroup;
+      const name = form.elements.category.value.trim();
+      if (!name || !groups.some(item=>item.name===group)) return;
+      if (categories.some(category=>category.name.toLocaleLowerCase()===name.toLocaleLowerCase())) { alert('這個問題細項已經存在。'); return; }
+      categories.push({name,group,pending:false});
+      if (persist()) { renderSimilarFilterOptions(); renderCases(); renderCategoryManager(); }
+    });
     groupRows.addEventListener('click',event=>{
+      const categoryEditButton = event.target.closest('[data-edit-category]');
+      const categoryConfirmButton = event.target.closest('[data-confirm-category]');
+      const categoryDeleteButton = event.target.closest('[data-delete-category]');
       const editButton = event.target.closest('[data-edit-group]');
       const deleteButton = event.target.closest('[data-delete-group]');
+      if (categoryEditButton) { openCategoryForm(categoryEditButton.dataset.editCategory); return; }
+      if (categoryConfirmButton) {
+        const category = categories.find(item=>item.name===categoryConfirmButton.dataset.confirmCategory);
+        if (!category) return;
+        category.pending = false;
+        persist(); renderCases(); renderCategoryManager(); return;
+      }
+      if (categoryDeleteButton) {
+        const name = categoryDeleteButton.dataset.deleteCategory;
+        const usage = cases.filter(item=>(item.categories||[]).includes(name)).length;
+        const message = usage ? `問題類別「${name}」目前被 ${usage} 筆案件使用。\n\n確認刪除後，會一併從這些案件移除該分類；案件本身不會刪除。\n\n確定要刪除嗎？` : `確定要刪除問題類別「${name}」嗎？`;
+        if (!confirm(message)) return;
+        categories = categories.filter(item=>item.name!==name);
+        cases = cases.map(item=>({...item,categories:(item.categories||[]).filter(category=>category!==name)}));
+        persist(); renderSimilarFilterOptions(); renderCases(); renderCategoryManager(); return;
+      }
       if (editButton) { openGroupForm(editButton.dataset.editGroup); return; }
       if (!deleteButton) return;
       const name = deleteButton.dataset.deleteGroup;
@@ -2446,7 +2585,7 @@
       if (await persist()) renderResponsibilityOptions();
     });
     document.getElementById('editCase').addEventListener('click',()=>{const id=activeDetailId;detailBackdrop.classList.remove('open');openForm(id);});
-    document.addEventListener('keydown', event => { if(event.key==='Escape'){modal.classList.remove('open');detailBackdrop.classList.remove('open');closeCaseBackdrop.classList.remove('open');printBackdrop.classList.remove('open');categoryModal.classList.remove('open');groupModal.classList.remove('open');partModal.classList.remove('open');customerModal.classList.remove('open');machineModal.classList.remove('open');staffModal.classList.remove('open');dataModal.classList.remove('open');loginBackdrop.classList.remove('open');changePasswordBackdrop.classList.remove('open');} });
+    document.addEventListener('keydown', event => { if(event.key==='Escape'){modal.classList.remove('open');detailBackdrop.classList.remove('open');responsibilityCasesBackdrop.classList.remove('open');closeCaseBackdrop.classList.remove('open');printBackdrop.classList.remove('open');categoryModal.classList.remove('open');groupModal.classList.remove('open');partModal.classList.remove('open');customerModal.classList.remove('open');machineModal.classList.remove('open');staffModal.classList.remove('open');dataModal.classList.remove('open');loginBackdrop.classList.remove('open');changePasswordBackdrop.classList.remove('open');} });
     metrics.addEventListener('click',event=>{
       const queueButton = event.target.closest('[data-queue-filter]');
       if (queueButton) {
@@ -2472,6 +2611,7 @@
     casePager.addEventListener('click',event=>{const button=event.target.closest('[data-case-page]');if(!button || button.disabled)return;casePage=Number(button.dataset.casePage);renderCases();});
     searchInput.addEventListener('input',()=>{casePage=1;renderCases();});
     statusFilter.addEventListener('change',()=>{caseQueueFilter='all';casePage=1;renderCases();});
+    factoryFilter.addEventListener('change',()=>{caseQueueFilter='all';casePage=1;renderCases();});
     categorySearch.addEventListener('input',renderCategoryManager);
     categoryStatusFilter.addEventListener('change',renderCategoryManager);
     partSearch.addEventListener('input',renderPartsManager);
@@ -2479,17 +2619,38 @@
     staffStatusFilter.addEventListener('change',renderStaffManager);
     document.getElementById('customerSearch').addEventListener('input',renderMasters);
     document.getElementById('machineSearch').addEventListener('input',renderMasters);
-    [similarKeyword,similarMachineFilter,similarPartFilter].forEach(input=>input.addEventListener('input',renderSimilarIssues));
-    similarCategoryFilter.addEventListener('change',renderSimilarIssues);
-    document.getElementById('clearSimilarFilters').addEventListener('click',()=>{similarKeyword.value='';similarCategoryFilter.value='all';similarMachineFilter.value='';similarPartFilter.value='';renderSimilarIssues();});
-    document.getElementById('similarCategoryPills').addEventListener('click',event=>{const button=event.target.closest('[data-category]');if(!button)return;similarCategoryFilter.value=button.dataset.category;renderSimilarIssues();});
-    responsibilityKeyword.addEventListener('input',renderResponsibilityAnalysis);
-    [responsibilityDepartmentFilter,responsibilityReasonFilter,responsibilityCategoryFilter].forEach(input=>input.addEventListener('change',renderResponsibilityAnalysis));
-    document.getElementById('clearResponsibilityFilters').addEventListener('click',()=>{responsibilityKeyword.value='';responsibilityDepartmentFilter.value='all';responsibilityReasonFilter.value='all';responsibilityCategoryFilter.value='all';renderResponsibilityAnalysis();});
-    document.getElementById('responsibilityReasonPills').addEventListener('click',event=>{const button=event.target.closest('[data-responsibility-reason]');if(!button)return;responsibilityReasonFilter.value=button.dataset.responsibilityReason;renderResponsibilityAnalysis();});
-    responsibilityRows.addEventListener('click',event=>{const button=event.target.closest('[data-open-case]');if(button) openDetail(button.dataset.openCase);});
+    [similarKeyword,similarMachineFilter,similarPartFilter].forEach(input=>input.addEventListener('input',()=>{similarPage=1;renderSimilarIssues();}));
+    similarCategoryGroupFilter.addEventListener('change',()=>{similarPage=1;renderSimilarFilterOptions();renderSimilarIssues();});
+    similarCategoryFilter.addEventListener('change',()=>{similarPage=1;renderSimilarIssues();});
+    document.getElementById('clearSimilarFilters').addEventListener('click',()=>{similarKeyword.value='';similarCategoryGroupFilter.value='all';renderSimilarFilterOptions();similarMachineFilter.value='';similarPartFilter.value='';similarPage=1;renderSimilarIssues();});
+    similarPager.addEventListener('click',event=>{const button=event.target.closest('[data-similar-page]');if(!button || button.disabled)return;similarPage=Number(button.dataset.similarPage);renderSimilarIssues();});
+    factoryCards.addEventListener('click',event=>{const button=event.target.closest('[data-factory-card]');if(!button)return;selectedFactory=button.dataset.factoryCard;factoryPage=1;renderFactoryAnalysis();});
+    factoryKeyword.addEventListener('input',()=>{factoryPage=1;renderFactoryAnalysis();});
+    factoryStatusFilter.addEventListener('change',()=>{factoryPage=1;renderFactoryAnalysis();});
+    document.getElementById('clearFactoryFilters').addEventListener('click',()=>{selectedFactory='all';factoryKeyword.value='';factoryStatusFilter.value='all';factoryPage=1;renderFactoryAnalysis();});
+    factoryPager.addEventListener('click',event=>{const button=event.target.closest('[data-factory-page]');if(!button || button.disabled)return;factoryPage=Number(button.dataset.factoryPage);renderFactoryAnalysis();});
+    responsibilityKeyword.addEventListener('input',()=>{clearTimeout(responsibilitySearchTimer);responsibilitySearchTimer=setTimeout(()=>{expandedResponsibilityDepartment='';loadResponsibilityAnalysis();},300);});
+    responsibilityDepartmentFilter.addEventListener('change',()=>{expandedResponsibilityDepartment='';loadResponsibilityAnalysis();});
+    document.getElementById('clearResponsibilityFilters').addEventListener('click',()=>{responsibilityKeyword.value='';responsibilityDepartmentFilter.value='all';expandedResponsibilityDepartment='';loadResponsibilityAnalysis();});
+    responsibilityRows.addEventListener('click',event=>{
+      const expandButton=event.target.closest('[data-expand-responsibility]');
+      if (!expandButton) return;
+      expandedResponsibilityDepartment=expandButton.dataset.expandResponsibility;
+      responsibilityCasesTitle.textContent=`${expandedResponsibilityDepartment}｜案件清單`;
+      responsibilityCasesNote.textContent='案件載入中…';
+      responsibilityCasesContent.innerHTML='<div class="responsibility-empty-note">案件載入中…</div>';
+      responsibilityCasesBackdrop.classList.add('open');
+      loadResponsibilityAnalysis(expandedResponsibilityDepartment);
+    });
+    document.getElementById('closeResponsibilityCases').addEventListener('click',()=>responsibilityCasesBackdrop.classList.remove('open'));
+    responsibilityCasesBackdrop.addEventListener('click',event=>{if(event.target===responsibilityCasesBackdrop) responsibilityCasesBackdrop.classList.remove('open');});
+    responsibilityCasesContent.addEventListener('click',event=>{
+      const caseButton=event.target.closest('[data-open-case]');
+      if (caseButton) { responsibilityCasesBackdrop.classList.remove('open'); openDetail(caseButton.dataset.openCase); return; }
+      const pageButton=event.target.closest('[data-responsibility-page]');
+      if (pageButton && !pageButton.disabled) loadResponsibilityAnalysis(expandedResponsibilityDepartment,Number(pageButton.dataset.responsibilityPage));
+    });
     renderSimilarFilterOptions();
-    renderResponsibilityAnalysis();
     renderPartOptions();
     renderOwnerOptions();
     renderCases();

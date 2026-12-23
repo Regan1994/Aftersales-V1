@@ -49,8 +49,8 @@ test('admin login receives a session and can replace shared state', async () => 
   assert.equal(login.status, 200);
   const cookie = String(login.headers['Set-Cookie']).split(';')[0];
   const state = { cases: [
-    { id: 'SV-20261020-001', customer: '測試客戶', machine: 'MX-1', warranty: 'WC-001', orderNumber: 'SO-2026-001', manufacturedDate: '2024-03-15', improvementUnit: '組裝課', reportDate: '2026-10-20', description: '測試故障', updated: new Date().toISOString(), categories: ['異音'], inquiries: [{ askedAt: '2026-10-20T09:00:00.000Z', asker: 'A業務', respondent: 'B現場人員', question: '詢問故障原因', answer: '第一次回覆' }], parts: [] },
-    { id: 'SV-TEST-001', customer: '測試客戶', machine: 'MX-1', warranty: 'WC-001', reportDate: '2026-10-20', description: '標記測試案件', updated: new Date().toISOString(), isTest: true, categories: [], parts: [] }
+    { id: 'SV-20261020-001', customer: '測試客戶', machine: 'MX-1', shippingFactory: 'TJR', warranty: 'WC-001', orderNumber: 'SO-2026-001', manufacturedDate: '2024-03-15', improvementUnit: '組裝課', reportDate: '2026-10-20', description: '測試故障', updated: new Date().toISOString(), categories: ['異音'], inquiries: [{ askedAt: '2026-10-20T09:00:00.000Z', asker: 'A業務', respondent: 'B現場人員', question: '詢問故障原因', answer: '第一次回覆' }], parts: [] },
+    { id: 'SV-TEST-001', customer: '測試客戶', machine: 'MX-1', shippingFactory: 'TJR', warranty: 'WC-001', reportDate: '2026-10-20', description: '標記測試案件', updated: new Date().toISOString(), isTest: true, categories: [], parts: [] }
   ], categories: [{ name: '異音', group: '機械', pending: false }], groups: [{ name: '待確認', protected: true }, { name: '機械', protected: false }], parts: [], customers: [{ name: '測試客戶', contact: '', phone: '', address: '' }], machines: [{ name: 'MX-1', note: '' }], staff: [{ name: 'A業務', active: true }, { name: 'B現場人員', active: true }], warrantyCards: [{ number: 'WC-001', customer: '測試客戶', machine: 'MX-1' }] };
   const write = await request('PUT', '/api/state', state, cookie);
   assert.equal(write.status, 200);
@@ -92,16 +92,8 @@ test('admin login receives a session and can replace shared state', async () => 
   assert.equal(attachments.body.data.length, 1);
   const folder = path.join(testDir, 'attachments', '測試客戶_2026-10-20_SV-20261020-001');
   assert.equal(fs.existsSync(folder), true);
-  const guestCleanup = await request('DELETE', '/api/test-data', {});
-  assert.equal(guestCleanup.status, 403);
-  const testCount = await request('GET', '/api/test-data/count', undefined, cookie);
-  assert.equal(testCount.body.data.cases, 1);
-  const cleaned = await request('DELETE', '/api/test-data', {}, cookie);
-  assert.equal(cleaned.status, 200);
-  assert.equal(cleaned.body.data.deleted, 1);
-  assert.deepEqual((await request('GET', '/api/cases')).body.data.map(entry=>entry.id), ['SV-20261020-001']);
   assert.equal(fs.existsSync(folder), true);
-  assert.equal(fs.existsSync(path.join(testDir, 'attachments', '測試客戶_2026-10-20_SV-TEST-001')), false);
+  assert.equal(fs.existsSync(path.join(testDir, 'attachments', '測試客戶_2026-10-20_SV-TEST-001')), true);
   const deleted = await request('DELETE', '/api/cases/SV-20261020-001', {}, cookie);
   assert.equal(deleted.status, 200);
   assert.equal(fs.existsSync(folder), false);

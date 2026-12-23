@@ -43,6 +43,7 @@ db.exec(`
     contact TEXT NOT NULL DEFAULT '',
     phone TEXT NOT NULL DEFAULT '',
     email TEXT NOT NULL DEFAULT '',
+    shipping_factory TEXT NOT NULL DEFAULT '',
     address TEXT NOT NULL DEFAULT '',
     warranty TEXT NOT NULL DEFAULT '',
     order_number TEXT NOT NULL DEFAULT '',
@@ -176,6 +177,7 @@ function addColumn(table, name, definition) {
   if (!db.prepare(`PRAGMA table_info(${table})`).all().some(column => column.name === name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
 }
 addColumn('cases', 'email', "TEXT NOT NULL DEFAULT ''");
+addColumn('cases', 'shipping_factory', "TEXT NOT NULL DEFAULT ''");
 addColumn('cases', 'return_reason', "TEXT NOT NULL DEFAULT ''");
 addColumn('cases', 'responsibility', "TEXT NOT NULL DEFAULT '[]'");
 addColumn('case_attachments', 'message_id', 'INTEGER');
@@ -268,7 +270,7 @@ for (const role of ['sales', 'service']) {
 
 function readState() {
   const cases = db.prepare('SELECT * FROM cases ORDER BY updated DESC').all().map(row => ({
-    id: row.id, customer: row.customer, machine: row.machine, contact: row.contact, phone: row.phone, email: row.email,
+    id: row.id, customer: row.customer, machine: row.machine, contact: row.contact, phone: row.phone, email: row.email, shippingFactory: row.shipping_factory,
     address: row.address, warranty: row.warranty, orderNumber: row.order_number, manufacturedDate: row.manufactured_date,
     improvementUnit: row.improvement_unit, reportDate: row.report_date, serviceDate: row.service_date,
     owner: row.owner, assignedTo: row.assigned_to || row.owner, status: normalizeCaseStatus(row.status), currentHandler: normalizeCurrentHandler(row.current_handler, row.status), pendingAction: normalizePendingAction(row.pending_action, row.status, row.current_handler), description: row.description, handling: row.handling, returnReason: row.return_reason,
@@ -291,6 +293,85 @@ function readState() {
     responsibilityReasons: db.prepare('SELECT department,name,active FROM responsibility_reasons ORDER BY department,name').all().map(row => ({ ...row, active: Boolean(row.active) }))
   };
 }
+
+function redactKnowledgeText(value) {
+  return String(value || '')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[已移除 Email]')
+    .replace(/(?:\+?\d[\d\s()-]{6,}\d)/g,'[已移除電話]')
+    .trim();
+}
+function aiKnowledgeMarkdown() {
+  const closedCases = readState().cases.filter(item => item.status === 'closed');
+  const lines = [
+    '# 售服 AI 知識庫',
+    '',
+    `匯出時間：${nowIso()}`,
+    `已結案技術案例：${closedCases.length} 筆`,
+    '',
+    '> 本文件僅供建立售服問答知識庫使用，已排除客戶、聯絡方式、地址、人員、留言、附件與原案號。故障描述及處理情況為自由輸入文字，上傳外部 AI 前請再次確認其中未含敏感資訊。',
+    ''
+  ];
+  closedCases.forEach((item,index) => {
+    const parts = (item.parts || []).map(part => [part.name,part.sku ? `（${part.sku}）` : '',part.method].filter(Boolean).join(' ')).filter(Boolean).join('；') || '未記錄';
+    const responsibility = (item.responsibility || []).map(entry => `${entry.department}${entry.reasons?.length ? `：${entry.reasons.join('、')}` : ''}`).filter(Boolean).join('；') || '未記錄';
+    lines.push(`## 技術案例 ${index + 1}`,'',`- 機型：${item.machine || '未記錄'}`,`- 出貨工廠：${item.shippingFactory || '未記錄'}`,`- 問題類別：${(item.categories || []).join('、') || '未分類'}`,`- 使用零件／處理方式：${parts}`,`- 責任歸屬：${responsibility}`,'',`### 故障描述`,'',redactKnowledgeText(item.description) || '未記錄','',`### 處理結果`,'',redactKnowledgeText(item.handling) || '未記錄','');
+  });
+  return lines.join('\n');
+}
+
+function responsibilityAnalysis(query = {}) {
+  const keyword = String(query.keyword || '').trim().toLocaleLowerCase();
+  const departmentFilter = String(query.department || '').trim();
+  const detailDepartment = String(query.detailDepartment || '').trim();
+  const pageSize = Math.min(100, Math.max(1, Number.parseInt(query.pageSize, 10) || 25));
+  const page = Math.max(1, Number.parseInt(query.page, 10) || 1);
+  const records = [];
+  const rows = db.prepare("SELECT id,customer,machine,order_number,description,handling,owner,responsibility,updated FROM cases WHERE status='closed'").all();
+  for (const row of rows) {
+    const byDepartment = new Map();
+    for (const entry of jsonArray(row.responsibility)) {
+      const department = String(entry.department || '').trim();
+      if (!department) continue;
+      if (!byDepartment.has(department)) byDepartment.set(department, new Set());
+      for (const reason of Array.isArray(entry.reasons) ? entry.reasons : []) {
+        const value = String(reason || '').trim();
+        if (value) byDepartment.get(department).add(value);
+      }
+    }
+    for (const [department, reasons] of byDepartment) {
+      const record = { id:row.id, customer:row.customer, machine:row.machine, orderNumber:row.order_number, description:row.description, handling:row.handling, owner:row.owner, updated:row.updated, department, reasons:[...reasons] };
+      const searchText = [record.id,record.orderNumber,record.customer,record.machine,record.description,record.handling,record.owner,record.department,...record.reasons].join(' ').toLocaleLowerCase();
+      if ((!keyword || searchText.includes(keyword)) && (!departmentFilter || record.department === departmentFilter)) records.push(record);
+    }
+  }
+  const groups = new Map();
+  for (const record of records) {
+    if (!groups.has(record.department)) groups.set(record.department, new Map());
+    groups.get(record.department).set(record.id, record);
+  }
+  const departments = [...groups].map(([name, cases]) => {
+    const reasonCases = new Map();
+    for (const record of cases.values()) {
+      const reasons = record.reasons.length ? record.reasons : ['未填細項'];
+      for (const reason of reasons) {
+        if (!reasonCases.has(reason)) reasonCases.set(reason,new Set());
+        reasonCases.get(reason).add(record.id);
+      }
+    }
+    const reasons = [...reasonCases].map(([reason, ids]) => ({ name:reason, count:ids.size })).sort((a,b) => b.count - a.count || a.name.localeCompare(b.name,'zh-Hant'));
+    return { name, count:cases.size, reasons };
+  }).sort((a,b) => b.count - a.count || a.name.localeCompare(b.name,'zh-Hant'));
+  const caseCount = new Set(records.map(record => record.id)).size;
+  let detail = null;
+  if (detailDepartment) {
+    const items = [...(groups.get(detailDepartment)?.values() || [])].sort((a,b) => new Date(b.updated) - new Date(a.updated));
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    const currentPage = Math.min(page, totalPages);
+    detail = { department:detailDepartment, items:items.slice((currentPage - 1) * pageSize, currentPage * pageSize), page:currentPage, pageSize, total, totalPages };
+  }
+  return { departments, caseCount, detail };
+}
 function stateRevision() { return crypto.createHash('sha256').update(json(readState())).digest('hex'); }
 
 function normalizeState(input) {
@@ -299,7 +380,7 @@ function normalizeState(input) {
   if (!keys.every(key => Array.isArray(input[key]))) throw new Error('備份資料缺少必要欄位。');
   const cases = input.cases.map(item => ({
       id: String(item.id || '').trim(), customer: String(item.customer || '').trim(), machine: String(item.machine || '').trim(),
-      contact: String(item.contact || ''), phone: String(item.phone || ''), email: String(item.email || ''), address: String(item.address || ''), warranty: String(item.warranty || '').trim(),
+      contact: String(item.contact || ''), phone: String(item.phone || ''), email: String(item.email || ''), shippingFactory: String(item.shippingFactory || '').trim(), address: String(item.address || ''), warranty: String(item.warranty || '').trim(),
       orderNumber: String(item.orderNumber || '').trim(), manufacturedDate: String(item.manufacturedDate || ''), improvementUnit: String(item.improvementUnit || '').trim(),
       reportDate: String(item.reportDate || ''), serviceDate: String(item.serviceDate || ''), owner: String(item.owner || ''), assignedTo: String(item.assignedTo || item.owner || ''), status: normalizeCaseStatus(item.status), currentHandler: normalizeCurrentHandler(item.currentHandler, item.status), pendingAction: normalizePendingAction(item.pendingAction, item.status, item.currentHandler),
       description: String(item.description || ''), handling: String(item.handling || ''), returnReason: String(item.returnReason || ''), responsibility: Array.isArray(item.responsibility) ? item.responsibility.map(entry => ({ department: String(entry.department || '').trim(), reasons: Array.isArray(entry.reasons) ? entry.reasons.map(String).filter(Boolean) : [] })).filter(entry => entry.department) : [], isTest: Boolean(item.isTest), updated: String(item.updated || nowIso()),
@@ -346,13 +427,13 @@ function replaceState(input) {
   tx.run();
   try {
     db.exec('DELETE FROM case_attachments; DELETE FROM case_categories; DELETE FROM case_parts; DELETE FROM case_inquiries; DELETE FROM case_messages; DELETE FROM cases; DELETE FROM categories; DELETE FROM category_groups; DELETE FROM parts; DELETE FROM customers; DELETE FROM machines; DELETE FROM staff_accounts; DELETE FROM staff; DELETE FROM warranty_cards; DELETE FROM responsibility_reasons; DELETE FROM responsibility_departments;');
-    const insertCase = db.prepare('INSERT INTO cases(id,customer,machine,contact,phone,email,address,warranty,order_number,manufactured_date,improvement_unit,report_date,service_date,owner,assigned_to,status,current_handler,pending_action,description,handling,return_reason,responsibility,is_test,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+    const insertCase = db.prepare('INSERT INTO cases(id,customer,machine,contact,phone,email,shipping_factory,address,warranty,order_number,manufactured_date,improvement_unit,report_date,service_date,owner,assigned_to,status,current_handler,pending_action,description,handling,return_reason,responsibility,is_test,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
     const insertCategoryLink = db.prepare('INSERT INTO case_categories(case_id,category_name) VALUES(?,?)');
     const insertPartLink = db.prepare('INSERT INTO case_parts(case_id,sku,name,method,quantity,state) VALUES(?,?,?,?,?,?)');
     const insertInquiry = db.prepare('INSERT INTO case_inquiries(id,case_id,asked_at,asker,respondent,question,answer,created_by_role) VALUES(?,?,?,?,?,?,?,?)');
     const insertMessage = db.prepare('INSERT INTO case_messages(id,case_id,created_at,author_name,author_role,content) VALUES(?,?,?,?,?,?)');
     for (const item of state.cases) {
-      insertCase.run(item.id,item.customer,item.machine,item.contact,item.phone,item.email,item.address,item.warranty,item.orderNumber,item.manufacturedDate,item.improvementUnit,item.reportDate,item.serviceDate,item.owner,item.assignedTo,item.status,item.currentHandler,item.pendingAction,item.description,item.handling,item.returnReason,json(item.responsibility),item.isTest ? 1 : 0,item.updated);
+      insertCase.run(item.id,item.customer,item.machine,item.contact,item.phone,item.email,item.shippingFactory,item.address,item.warranty,item.orderNumber,item.manufacturedDate,item.improvementUnit,item.reportDate,item.serviceDate,item.owner,item.assignedTo,item.status,item.currentHandler,item.pendingAction,item.description,item.handling,item.returnReason,json(item.responsibility),item.isTest ? 1 : 0,item.updated);
       for (const category of item.categories) insertCategoryLink.run(item.id, category);
       for (const part of item.parts) insertPartLink.run(item.id,part.sku,part.name,part.method,part.quantity,part.state);
       for (const inquiry of item.inquiries) insertInquiry.run(inquiry.id,item.id,inquiry.askedAt,inquiry.asker,inquiry.respondent,inquiry.question,inquiry.answer,inquiry.createdByRole);
@@ -458,16 +539,16 @@ function clientAttachmentFolderInfo(item) {
 function attachmentRecord(row) { return { id: row.id, originalName: row.original_name, mimeType: row.mime_type, size: row.size, uploadedAt: row.uploaded_at, uploadedBy: row.uploaded_by, messageId: row.message_id || null }; }
 function listAttachments(caseId) { return db.prepare('SELECT id,original_name,mime_type,size,uploaded_at,uploaded_by,message_id FROM case_attachments WHERE case_id = ? ORDER BY uploaded_at,id').all(caseId).map(attachmentRecord); }
 function listMessageAttachments(messageId) { return db.prepare('SELECT id,original_name,mime_type,size,uploaded_at,uploaded_by,message_id FROM case_attachments WHERE message_id = ? ORDER BY uploaded_at,id').all(messageId).map(attachmentRecord); }
-function allowedAttachment(name, mime) { const extension = path.extname(String(name || '')).toLocaleLowerCase(); const allowedExtensions = new Set(['.jpg','.jpeg','.png','.gif','.webp','.bmp','.heic','.mp4','.mov','.avi','.mkv','.webm','.m4v','.3gp']); return (String(mime || '').startsWith('image/') || String(mime || '').startsWith('video/')) && allowedExtensions.has(extension); }
+function allowedAttachment(name, mime) {
+  const extension = path.extname(String(name || '')).toLocaleLowerCase();
+  const type = String(mime || '').toLocaleLowerCase();
+  const mediaExtensions = new Set(['.jpg','.jpeg','.png','.gif','.webp','.bmp','.heic','.mp4','.mov','.avi','.mkv','.webm','.m4v','.3gp']);
+  const documentTypes = { '.pdf':['application/pdf'], '.doc':['application/msword'], '.docx':['application/vnd.openxmlformats-officedocument.wordprocessingml.document'], '.xls':['application/vnd.ms-excel'], '.xlsx':['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'], '.ppt':['application/vnd.ms-powerpoint'], '.pptx':['application/vnd.openxmlformats-officedocument.presentationml.presentation'] };
+  return (mediaExtensions.has(extension) && (type.startsWith('image/') || type.startsWith('video/'))) || (documentTypes[extension]?.includes(type) || false);
+}
 function attachmentPath(row) { const root = path.resolve(ATTACHMENTS_DIR); const file = path.resolve(root, row.relative_path); if (file !== root && !file.startsWith(`${root}${path.sep}`)) throw new Error('附件路徑無效。'); return file; }
 function deleteCaseAttachments(caseId, item = getCaseById(caseId)) { const rows = db.prepare('SELECT relative_path FROM case_attachments WHERE case_id = ?').all(caseId); const folders = new Set(rows.map(row => path.dirname(attachmentPath(row)))); if (item) folders.add(attachmentFolderForCase(item)); for (const row of rows) fs.rmSync(attachmentPath(row), { force: true }); for (const folder of folders) fs.rmSync(folder, { recursive: true, force: true }); }
 function deleteCase(caseId) { const item = getCaseById(caseId); if (!item) return false; deleteCaseAttachments(caseId, item); db.prepare('DELETE FROM cases WHERE id = ?').run(caseId); return true; }
-
-function deleteTestCases() {
-  const ids = db.prepare('SELECT id FROM cases WHERE is_test = 1 ORDER BY id').all().map(row => row.id);
-  for (const id of ids) deleteCase(id);
-  return ids.length;
-}
 
 function caseRecord(id) { return db.prepare('SELECT * FROM cases WHERE id = ?').get(id); }
 function caseJson(id) { return readState().cases.find(item => item.id === id); }
@@ -480,13 +561,17 @@ function caseDraft(input) {
   const state = normalizeState({ cases: [input], categories: [], parts: [], customers: [], machines: [] });
   return state.cases[0];
 }
+const shippingFactories = new Set(['TJR','LVTJR','MASAKI','THTJR','INTJR']);
+function validateShippingFactory(item) {
+  if (!shippingFactories.has(item.shippingFactory)) throw new Error('請選擇有效的出貨工廠。');
+}
 function validateWarranty(item) {
   if (!item.warranty) return;
   const card = db.prepare('SELECT customer,machine FROM warranty_cards WHERE LOWER(number) = LOWER(?)').get(item.warranty);
   if (card && (card.customer !== item.customer || card.machine !== item.machine)) throw new Error('保修卡已綁定其他客戶或機型。');
 }
 function validateSalesOwner(item, currentOwner = '') {
-  if (!item.owner || item.owner !== currentOwner && !db.prepare('SELECT 1 FROM staff WHERE name=? AND active=1').get(item.owner)) throw new Error('請選擇啟用中的人員作為提案者。');
+  if (!item.owner || item.owner !== currentOwner && item.owner !== adminDisplayName() && !db.prepare('SELECT 1 FROM staff WHERE name=? AND active=1').get(item.owner)) throw new Error('請選擇啟用中的人員作為提案者。');
 }
 function assertSalesOwnsCase(current, role, name) {
   if (!current || role !== 'sales' || (current.assigned_to || current.owner) === String(name || '').trim()) return;
@@ -525,12 +610,13 @@ function validateCaseCategories(categories, current = []) {
   return categories;
 }
 function saveBusinessFields(item) {
+  validateShippingFactory(item);
   validateWarranty(item);
   validateSalesOwner(item,caseRecord(item.id)?.owner);
   const previousCategories = db.prepare('SELECT category_name FROM case_categories WHERE case_id=?').all(item.id).map(row=>row.category_name);
   validateCaseCategories(item.categories, previousCategories);
-  db.prepare('UPDATE cases SET customer=?,machine=?,contact=?,phone=?,email=?,address=?,warranty=?,order_number=?,manufactured_date=?,improvement_unit=?,report_date=?,owner=?,description=?,is_test=?,updated=? WHERE id=?')
-    .run(item.customer,item.machine,item.contact,item.phone,item.email,item.address,item.warranty,item.orderNumber,item.manufacturedDate,item.improvementUnit,item.reportDate,item.owner,item.description,item.isTest ? 1 : 0,nowIso(),item.id);
+  db.prepare('UPDATE cases SET customer=?,machine=?,contact=?,phone=?,email=?,shipping_factory=?,address=?,warranty=?,order_number=?,manufactured_date=?,improvement_unit=?,report_date=?,owner=?,description=?,is_test=?,updated=? WHERE id=?')
+    .run(item.customer,item.machine,item.contact,item.phone,item.email,item.shippingFactory,item.address,item.warranty,item.orderNumber,item.manufacturedDate,item.improvementUnit,item.reportDate,item.owner,item.description,item.isTest ? 1 : 0,nowIso(),item.id);
   db.prepare('DELETE FROM case_categories WHERE case_id=?').run(item.id);
   const category = db.prepare('INSERT INTO case_categories(case_id,category_name) VALUES(?,?)');
   for (const name of [...new Set(item.categories)]) category.run(item.id,name);
@@ -635,7 +721,7 @@ const transitions = {
   close: { from: ['processing'], to: 'closed', handler: 'sales', pendingAction: 'none' },
   return_to_service: { from: ['processing'], to: 'processing', handler: 'service', pendingAction: 'service' },
 };
-function transitionCase(id, action, role, reason = '', handling = '', name = '') {
+function transitionCase(id, action, role, reason = '', handling = '', name = '', categoriesInput, responsibilityInput) {
   const current = caseRecord(id);
   if (!current) throw new Error('找不到案件。');
   assertSalesOwnsCase(current, role, name);
@@ -644,8 +730,23 @@ function transitionCase(id, action, role, reason = '', handling = '', name = '')
   if (action === 'close' && !closingSummary) throw new Error('結案前請填寫處理情況。');
   const change = transitions[action];
   if (!change || !change.from.includes(normalizeCaseStatus(current.status))) throw new Error('目前案件狀態不允許這項操作。');
+  const previousCategories = db.prepare('SELECT category_name FROM case_categories WHERE case_id=?').all(id).map(row=>row.category_name);
+  const categories = action === 'close' && categoriesInput !== undefined ? validateCaseCategories(normalizeCaseCategories(categoriesInput),previousCategories) : null;
+  const previousResponsibility = jsonArray(current.responsibility);
+  const responsibility = action === 'close' && responsibilityInput !== undefined
+    ? validateResponsibility(Array.isArray(responsibilityInput) && responsibilityInput.every(entry => typeof entry === 'string')
+      ? normalizeCaseCategories(responsibilityInput).map(department => previousResponsibility.find(entry => entry.department === department) || {department,reasons:[]})
+      : responsibilityInput,previousResponsibility)
+    : null;
   const returnReason = action === 'return_to_service' ? String(reason || '') : action === 'submit' ? '' : current.return_reason;
-  db.prepare('UPDATE cases SET status=?,current_handler=?,pending_action=?,handling=?,return_reason=?,updated=? WHERE id=?').run(change.to,change.handler || current.current_handler,change.pendingAction || normalizePendingAction(current.pending_action,change.to,change.handler || current.current_handler),action === 'close' ? closingSummary : current.handling,returnReason,nowIso(),id);
+  transaction(() => {
+    db.prepare('UPDATE cases SET status=?,current_handler=?,pending_action=?,handling=?,return_reason=?,responsibility=?,updated=? WHERE id=?').run(change.to,change.handler || current.current_handler,change.pendingAction || normalizePendingAction(current.pending_action,change.to,change.handler || current.current_handler),action === 'close' ? closingSummary : current.handling,returnReason,json(responsibility ?? previousResponsibility),nowIso(),id);
+    if (categories !== null) {
+      db.prepare('DELETE FROM case_categories WHERE case_id=?').run(id);
+      const insert = db.prepare('INSERT INTO case_categories(case_id,category_name) VALUES(?,?)');
+      for (const category of categories) insert.run(id,category);
+    }
+  });
   return caseJson(id);
 }
 function validatePerson(name, existingName = '') {
@@ -855,13 +956,13 @@ function route(req, res) {
     }).catch(e => error(res,400,e.message));
   }
   if (req.method === 'GET' && pathname === '/api/state') return send(res, 200, { data: readState(), revision: stateRevision() });
-  if (req.method === 'GET' && pathname === '/api/test-data/count') { if (!requireAdmin(req, res)) return; return send(res, 200, { data: { cases: db.prepare('SELECT COUNT(*) AS count FROM cases WHERE is_test = 1').get().count } }); }
-  if (req.method === 'DELETE' && pathname === '/api/test-data') { if (!requireAdmin(req, res)) return; return send(res, 200, { data: { deleted: deleteTestCases() } }); }
+  if (req.method === 'GET' && pathname === '/api/analysis/responsibility') return send(res, 200, { data: responsibilityAnalysis({ keyword:parsed.searchParams.get('keyword'), department:parsed.searchParams.get('department'), detailDepartment:parsed.searchParams.get('detailDepartment'), page:parsed.searchParams.get('page'), pageSize:parsed.searchParams.get('pageSize') }) });
   if (req.method === 'PUT' && pathname === '/api/state') { if (!requireAdmin(req, res)) return; return readBody(req).then(body => {
     if (body.revision && body.revision !== stateRevision()) return error(res,409,'資料已由其他人更新，請重新載入後再修改。');
     const input = body.data || body;
     assertSalesStateCaseScope(input,roleFrom(req),nameFrom(req));
     const existingCaseIds = new Set(db.prepare('SELECT id FROM cases').all().map(row => row.id));
+    for (const item of input.cases || []) if (!existingCaseIds.has(item.id)) validateShippingFactory(item);
     const data = replaceState(input);
     for (const item of data.cases) {
       if (!existingCaseIds.has(item.id)) void sendLineNotification(item,{ type:'case-created', authorRole:roleFrom(req) }).catch(error => console.error('LINE 通知失敗：',error.message));
@@ -873,7 +974,7 @@ function route(req, res) {
     if (!requireRole(req,res,'sales','service','admin')) return;
     return readBody(req).then(body => {
       const input = { ...(body.data || body) };
-      if (roleFrom(req) === 'sales' && nameFrom(req) && ![adminDisplayName(),'業務','售服'].includes(nameFrom(req))) input.owner = nameFrom(req);
+      if (nameFrom(req)) input.owner = nameFrom(req);
       const created = createBusinessCase(input);
       void sendLineNotification(created,{ type:'case-created', authorRole:roleFrom(req) }).catch(error => console.error('LINE 通知失敗：',error.message));
       return send(res,201,{ data: created });
@@ -889,7 +990,7 @@ function route(req, res) {
     if (action === 'service' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => { const current = caseRecord(id); if (!current) return error(res,404,'找不到案件。'); assertSalesOwnsCase(current,role,nameFrom(req)); return send(res,200,{ data: updateServiceCase(id,body.data || body) }); }).catch(e => error(res,e.status || 400,e.message)); }
     if (action === 'parts' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => send(res,200,{ data: saveCaseParts(id,body.data || body.parts || body,role,nameFrom(req)) })).catch(e => error(res,e.status || 400,e.message)); }
     if (action === 'categories' && req.method === 'PUT') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => send(res,200,{ data: saveCaseCategories(id,body.data || body.categories || body,role,nameFrom(req)) })).catch(e => error(res,e.status || 400,e.message)); }
-    if (action === 'transition' && req.method === 'POST') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => { try { return send(res,200,{ data: transitionCase(id,body.action,role,body.reason,body.handling,nameFrom(req)) }); } catch (e) { return error(res,e.status || 400,e.message); } }).catch(e => error(res,e.status || 400,e.message)); }
+    if (action === 'transition' && req.method === 'POST') { if (!requireRole(req,res,'sales','service','admin')) return; return readBody(req).then(body => { try { return send(res,200,{ data: transitionCase(id,body.action,role,body.reason,body.handling,nameFrom(req),body.categories,body.responsibility ?? body.departments) }); } catch (e) { return error(res,e.status || 400,e.message); } }).catch(e => error(res,e.status || 400,e.message)); }
     if (action === 'notify' && req.method === 'POST') { if (!requireRole(req,res,'sales','service','admin')) return; const item = getCaseById(id); if (!item) return error(res,404,'找不到案件。'); void sendLineNotification(item,{ type:'case-manual-notification',authorRole:role }).catch(error => console.error('LINE 通知失敗：',error.message)); return send(res,202,{ ok:true }); }
     if (action === 'assign' && req.method === 'PUT') { if (!requireSystemAdmin(req,res)) return; return readBody(req).then(body => { const assignedTo=String(body.assignedTo || '').trim(); if (!db.prepare('SELECT 1 FROM staff WHERE name=? AND active=1').get(assignedTo)) return error(res,400,'請選擇啟用中的人員。'); if (!caseRecord(id)) return error(res,404,'找不到案件。'); db.prepare('UPDATE cases SET assigned_to=?,updated=? WHERE id=?').run(assignedTo,nowIso(),id); return send(res,200,{data:caseJson(id)}); }).catch(e=>error(res,400,e.message)); }
     if (action === 'responsibility' && req.method === 'PUT') {
@@ -937,15 +1038,14 @@ function route(req, res) {
     if (!requireRole(req,res,'admin','sales','service')) return;
     const caseId = decodeURIComponent(attachmentCollectionMatch[1]); const caseRecordItem = caseRecord(caseId); const item = getCaseById(caseId); if (!item) return error(res, 404, '找不到案件。');
     const encodedName = String(req.headers['x-file-name'] || '附件'); let decodedName = encodedName; try { decodedName = decodeURIComponent(encodedName); } catch { /* keep the raw header when it is not URI encoded */ } const originalName = sanitizeFileName(decodedName); const mimeType = String(req.headers['x-file-type'] || req.headers['content-type'] || '');
-    if (!allowedAttachment(originalName, mimeType)) return error(res, 400, '只允許上傳圖片或影片檔案。');
+    if (!allowedAttachment(originalName, mimeType)) return error(res, 400, '只允許上傳圖片、影片、Word、Excel、PowerPoint 或 PDF 檔案。');
     const rawMessageId = parsed.searchParams.get('messageId'); const messageId = rawMessageId === null ? null : Number(rawMessageId);
     if (rawMessageId !== null && (!Number.isInteger(messageId) || messageId < 1)) return error(res, 400, '留言編號無效。');
     if (messageId === null) assertSalesOwnsCase(caseRecordItem,roleFrom(req),nameFrom(req));
     if (messageId !== null) {
       const message = db.prepare('SELECT author_name,author_role FROM case_messages WHERE id=? AND case_id=?').get(messageId,caseId);
-      if (!message) return error(res, 404, '找不到要附圖的留言。');
-      if (message.author_role !== roleFrom(req) || message.author_name !== nameFrom(req)) return error(res, 403, '只能替自己送出的留言附圖。');
-      if (!String(mimeType || '').startsWith('image/') && !String(mimeType || '').startsWith('video/')) return error(res, 400, '留言附件只接受圖片或影片檔案。');
+      if (!message) return error(res, 404, '找不到要附檔的留言。');
+      if (message.author_role !== roleFrom(req) || message.author_name !== nameFrom(req)) return error(res, 403, '只能替自己送出的留言附檔。');
     }
     return readRawBody(req, MAX_ATTACHMENT_BYTES).then(buffer => {
       const folder = attachmentFolderForCase(item); fs.mkdirSync(folder, { recursive: true });
@@ -1028,6 +1128,13 @@ function route(req, res) {
     }
     const payload = xlsx(headers,rows);
     res.writeHead(200,{ 'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(filename)}`, 'Content-Length':payload.length, 'Cache-Control':'no-store' });
+    return res.end(payload);
+  }
+  if (req.method === 'GET' && pathname === '/api/export/ai-knowledge') {
+    if (!requireSystemAdmin(req,res)) return;
+    const payload = Buffer.from(aiKnowledgeMarkdown(),'utf8');
+    const filename = `售服AI知識庫-${new Date().toISOString().slice(0,10)}.md`;
+    res.writeHead(200,{ 'Content-Type':'text/markdown; charset=utf-8', 'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(filename)}`, 'Content-Length':payload.length, 'Cache-Control':'no-store' });
     return res.end(payload);
   }
   if (req.method === 'GET' && pathname === '/api/backup') { if (!requireAdmin(req, res)) return; const file = makeDatabaseBackup(); return send(res, 200, backupPayload(), { 'Content-Disposition': `attachment; filename="service-desk-backup-${new Date().toISOString().slice(0,10)}.json"`, 'X-Database-Backup': path.basename(file) }); }

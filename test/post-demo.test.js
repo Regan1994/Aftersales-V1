@@ -93,13 +93,28 @@ test('shared case permissions, business administration, simplified workflow, exp
   assert.equal(namedLogin.status,200);
   assert.equal(namedLogin.data.name,'王業務');
   const personalSales = namedLogin.headers.get('set-cookie').split(';')[0];
+  const namedServiceLogin = await api('POST','/api/login',{ name:'李售服',password:'87654321' });
+  assert.equal(namedServiceLogin.status,200);
+  const personalService = namedServiceLogin.headers.get('set-cookie').split(';')[0];
   assert.equal((await api('PUT','/api/state',master,sales)).status,200);
   assert.equal((await api('PUT','/api/state',{ ...master,revision:initial.data.revision },admin)).status,409);
 
-  const item = { id:'SV-20261021-001',customer:'甲客戶',machine:'MX-1',contact:'聯絡人',email:'customer@example.com',address:'台北',owner:'王業務',description:'運轉時異音',reportDate:'2026-10-21',categories:['異音'] };
+  const item = { id:'SV-20261021-001',customer:'甲客戶',machine:'MX-1',contact:'聯絡人',email:'customer@example.com',shippingFactory:'TJR',address:'台北',owner:'王業務',description:'運轉時異音',reportDate:'2026-10-21',categories:['異音'] };
+  assert.equal((await api('POST','/api/cases',{ ...item,shippingFactory:'' },personalSales)).status,400);
+  assert.equal((await api('POST','/api/cases',{ ...item,shippingFactory:'OTHER' },personalSales)).status,400);
   const created = await api('POST','/api/cases',{ ...item,owner:'李售服' },personalSales);
   assert.equal(created.status,201);
   assert.equal(created.data.data.owner,'王業務');
+  assert.equal(created.data.data.assignedTo,'王業務');
+  assert.equal(created.data.data.shippingFactory,'TJR');
+  const serviceCreated = await api('POST','/api/cases',{ ...item,id:'SV-20261021-002',owner:'王業務' },personalService);
+  assert.equal(serviceCreated.status,201);
+  assert.equal(serviceCreated.data.data.owner,'李售服');
+  assert.equal(serviceCreated.data.data.assignedTo,'李售服');
+  const adminCreated = await api('POST','/api/cases',{ ...item,id:'SV-20261021-003',owner:'王業務',categories:[] },admin);
+  assert.equal(adminCreated.status,201);
+  assert.equal(adminCreated.data.data.owner,'系統主管');
+  assert.equal(adminCreated.data.data.assignedTo,'系統主管');
   assert.equal(created.data.data.pendingAction,'service');
   assert.equal((await api('PUT',`/api/cases/${item.id}/edit`,{ ...item,description:'不應修改他人案件' },sales)).status,403);
   assert.equal((await api('POST','/api/cases',{ ...item,categories:['私自新增類別'] },sales)).status,400);
@@ -172,6 +187,17 @@ test('shared case permissions, business administration, simplified workflow, exp
   const linkedVideo = await api('POST',`${attachmentUrl}?messageId=${message.data.data.id}`,Buffer.from('linked-video'),personalSales,{ 'x-file-name':'clip.mp4','x-file-type':'video/mp4' });
   assert.equal(linkedVideo.status,201);
   assert.equal(linkedVideo.data.data.messageId,message.data.data.id);
+  for (const [fileName,mimeType] of [
+    ['report.pdf','application/pdf'],
+    ['notes.docx','application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+    ['results.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']
+  ]) {
+    const documentFile = await api('POST',`${attachmentUrl}?messageId=${message.data.data.id}`,Buffer.from('document'),personalSales,{ 'x-file-name':fileName,'x-file-type':mimeType });
+    assert.equal(documentFile.status,201);
+    assert.equal(documentFile.data.data.originalName,fileName);
+    assert.equal((await api('DELETE',`${attachmentUrl}/${documentFile.data.data.id}`,{},personalSales)).status,200);
+  }
+  assert.equal((await api('POST',`${attachmentUrl}?messageId=${message.data.data.id}`,Buffer.from('program'),personalSales,{ 'x-file-name':'program.exe','x-file-type':'application/octet-stream' })).status,400);
   assert.equal((await api('POST',`${attachmentUrl}?messageId=${message.data.data.id}`,Buffer.from('other-user-image'),service,attachmentHeaders)).status,403);
   assert.equal((await api('DELETE',`${attachmentUrl}/${linkedPicture.data.data.id}`,{},service)).status,403);
   const otherSalesMessage = await api('POST',`/api/cases/${item.id}/messages`,{ content:'其他業務補充現場照片。' },sales);
@@ -217,10 +243,26 @@ test('shared case permissions, business administration, simplified workflow, exp
   assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'send_for_confirmation' },service)).status,200);
   assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'close' },service)).status,403);
   assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'close' },personalSales)).status,400);
-  assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'close',handling:'已完成現場確認與零件更換。' },personalSales)).status,200);
+  assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'close',handling:'已完成',categories:['不存在'] },personalSales)).status,400);
+  assert.equal((await api('POST',`/api/cases/${item.id}/transition`,{ action:'close',handling:'已完成',responsibility:[{department:'品保',reasons:['不存在']}] },personalSales)).status,400);
+  assert.equal((await api('GET',`/api/cases/${item.id}`)).data.data.status,'processing');
+  const closed = await api('POST',`/api/cases/${item.id}/transition`,{ action:'close',handling:'已完成現場確認與零件更換。',categories:['異音'],responsibility:[{department:'品保',reasons:['檢驗不足']}] },personalSales);
+  assert.equal(closed.status,200);
+  assert.deepEqual(closed.data.data.categories,['異音']);
+  assert.deepEqual(closed.data.data.responsibility,[{department:'品保',reasons:['檢驗不足']}]);
+  const optionalClose = await api('POST','/api/cases/SV-20261021-003/transition',{action:'close',handling:'管理者完成處理。'},admin);
+  assert.equal(optionalClose.status,200);
+  assert.deepEqual(optionalClose.data.data.categories,[]);
+  assert.deepEqual(optionalClose.data.data.responsibility,[]);
   assert.equal((await api('PUT',`/api/cases/${item.id}/categories`,{ categories:['異音','業務可新增'] },service)).status,200);
   assert.equal((await api('PUT',`/api/cases/${item.id}/responsibility`,[{ department:'品保',reasons:['不存在'] }],personalSales)).status,400);
   assert.equal((await api('PUT',`/api/cases/${item.id}/responsibility`,[{ department:'品保',reasons:['檢驗不足'] },{ department:'製造',reasons:['裝配疏失'] }],service)).status,200);
+  const responsibilityAnalysis = await api('GET','/api/analysis/responsibility?keyword=%E6%AA%A2%E9%A9%97&detailDepartment=%E5%93%81%E4%BF%9D&page=1&pageSize=25');
+  assert.equal(responsibilityAnalysis.status,200);
+  assert.deepEqual(responsibilityAnalysis.data.data.departments,[{ name:'品保',count:1,reasons:[{ name:'檢驗不足',count:1 }] }]);
+  assert.equal(responsibilityAnalysis.data.data.caseCount,1);
+  assert.equal(responsibilityAnalysis.data.data.detail.total,1);
+  assert.equal(responsibilityAnalysis.data.data.detail.items[0].id,item.id);
   assert.equal((await api('PUT',`/api/cases/${item.id}/responsibility`,Array.from({length:6},()=>({ department:'品保',reasons:['檢驗不足'] })),service)).status,400);
   const beforeDisable = await api('GET','/api/state');
   const disabled = { ...beforeDisable.data.data, responsibilityReasons:beforeDisable.data.data.responsibilityReasons.map(reason=>reason.name==='檢驗不足'?{ ...reason,active:false }:reason) };
@@ -255,6 +297,13 @@ test('shared case permissions, business administration, simplified workflow, exp
   }
   assert.equal((await api('GET','/api/export/customers?ids=missing',undefined,sales)).status,400);
   assert.equal((await api('GET','/api/export/customers',undefined)).status,403);
+  assert.equal((await api('GET','/api/export/ai-knowledge',undefined,sales)).status,403);
+  const aiKnowledge = await api('GET','/api/export/ai-knowledge',undefined,admin);
+  assert.equal(aiKnowledge.status,200);
+  assert.match(aiKnowledge.headers.get('content-type'),/text\/markdown/);
+  assert.match(aiKnowledge.data.toString('utf8'),/再次修正/);
+  assert.match(aiKnowledge.data.toString('utf8'),/已完成現場確認與零件更換/);
+  assert.doesNotMatch(aiKnowledge.data.toString('utf8'),/甲客戶|customer@example\.com/);
   assert.equal((await api('DELETE',`/api/cases/${item.id}`,{},admin)).status,200);
 
   const previousToken = process.env.SERVICE_DESK_LINE_CHANNEL_ACCESS_TOKEN;
