@@ -471,14 +471,25 @@ function replaceState(input) {
   return state;
 }
 
-function makeDatabaseBackup() {
-  const file = path.join(BACKUP_DIR, `service-desk-${new Date().toISOString().replaceAll(':','-')}.sqlite`);
-  db.exec(`VACUUM INTO '${file.replaceAll("'", "''")}'`);
-  pruneBackups();
-  return file;
+function makeDatabaseBackup(kind = 'automatic') {
+  const timestamp = new Date().toISOString().replaceAll(':','-');
+  const file = path.join(BACKUP_DIR, kind === 'manual' ? `service-desk-manual-${timestamp}.sqlite` : `service-desk-${timestamp}.sqlite`);
+  try {
+    db.exec(`VACUUM INTO '${file.replaceAll("'", "''")}'`);
+    const verification = new DatabaseSync(file);
+    try {
+      const result = verification.prepare('PRAGMA integrity_check').get();
+      if (result.integrity_check !== 'ok') throw new Error('備份完整性檢查未通過。');
+    } finally { verification.close(); }
+    if (kind !== 'manual') pruneBackups();
+    return file;
+  } catch (error) {
+    fs.rmSync(file, { force: true });
+    throw error;
+  }
 }
 function pruneBackups() {
-  const files = fs.readdirSync(BACKUP_DIR).filter(name => /^service-desk-.*\.sqlite$/.test(name)).sort().reverse();
+  const files = fs.readdirSync(BACKUP_DIR).filter(name => /^service-desk-(?!manual-).*\.sqlite$/.test(name)).sort().reverse();
   for (const file of files.slice(BACKUP_RETENTION)) fs.rmSync(path.join(BACKUP_DIR, file), { force: true });
 }
 function scheduledBackupDate(date = new Date()) {
@@ -1137,8 +1148,8 @@ function route(req, res) {
     res.writeHead(200,{ 'Content-Type':'text/markdown; charset=utf-8', 'Content-Disposition':`attachment; filename*=UTF-8''${encodeURIComponent(filename)}`, 'Content-Length':payload.length, 'Cache-Control':'no-store' });
     return res.end(payload);
   }
-  if (req.method === 'GET' && pathname === '/api/backup') { if (!requireAdmin(req, res)) return; const file = makeDatabaseBackup(); return send(res, 200, backupPayload(), { 'Content-Disposition': `attachment; filename="service-desk-backup-${new Date().toISOString().slice(0,10)}.json"`, 'X-Database-Backup': path.basename(file) }); }
-  if (req.method === 'POST' && pathname === '/api/restore') { if (!requireAdmin(req, res)) return; return readBody(req).then(body => { const payload = body?.format === 'service-desk-backup' ? body : body?.data; if (payload?.format !== 'service-desk-backup' || payload?.version !== 1 || !payload.data) throw new Error('這不是有效的售服系統備份檔。'); makeDatabaseBackup(); return send(res, 200, { data: replaceState(payload.data) }); }).catch(e => error(res, 400, e.message)); }
+  if (req.method === 'GET' && pathname === '/api/backup') { if (!requireAdmin(req, res)) return; const file = makeDatabaseBackup('manual'); return send(res, 200, backupPayload(), { 'Content-Disposition': `attachment; filename="service-desk-backup-${new Date().toISOString().slice(0,10)}.json"`, 'X-Database-Backup': path.basename(file) }); }
+  if (req.method === 'POST' && pathname === '/api/restore') { if (!requireAdmin(req, res)) return; return readBody(req).then(body => { const payload = body?.format === 'service-desk-backup' ? body : body?.data; if (payload?.format !== 'service-desk-backup' || payload?.version !== 1 || !payload.data) throw new Error('這不是有效的售服系統備份檔。'); makeDatabaseBackup('manual'); return send(res, 200, { data: replaceState(payload.data) }); }).catch(e => error(res, 400, e.message)); }
   if (pathname.startsWith('/api/')) return error(res, 404, '找不到 API。');
   if (req.method !== 'GET' && req.method !== 'HEAD') return error(res, 405, '不支援的 HTTP 方法。');
   const filePath = pathname === '/' ? path.join(ROOT, 'dist', 'index.html') : path.resolve(ROOT, `.${pathname}`);
@@ -1152,8 +1163,32 @@ if (require.main === module) {
   const checkBackup = () => { try { if (runScheduledBackup()) console.log('已完成本機時間 22:00 的 SQLite 備份（含漏做補備份）。'); } catch (error) { console.error('每日 SQLite 備份失敗：', error.message); } };
   checkBackup();
   const dailyBackupTimer = setInterval(checkBackup, BACKUP_CHECK_MS);
+  let shuttingDown = false;
+  const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    clearInterval(dailyBackupTimer);
+    const closeDatabase = () => { try { db.close(); } finally { process.exit(0); } };
+    if (server.listening) server.close(closeDatabase);
+    else closeDatabase();
+  };
   server.listen(PORT, HOST, () => console.log(`售服系統已啟動：http://${HOST}:${PORT}`));
-  const shutdown = () => { clearInterval(dailyBackupTimer); db.close(); server.close(() => process.exit(0)); };
+  if (process.argv.includes('--host-control')) {
+    const readline = require('node:readline');
+    const control = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+    const report = value => process.stdout.write(`HOST_CONTROL ${JSON.stringify(value)}\n`);
+    control.on('line', command => {
+      if (command === 'backup') {
+        try { report({ type: 'backup', ok: true, file: path.basename(makeDatabaseBackup('manual')) }); }
+        catch (error) { report({ type: 'backup', ok: false, error: error.message }); }
+      } else if (command === 'shutdown') {
+        report({ type: 'shutdown', ok: true });
+        control.close();
+        shutdown();
+      }
+    });
+    control.on('close', () => { if (!shuttingDown) shutdown(); });
+  }
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 }

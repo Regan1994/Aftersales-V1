@@ -70,7 +70,9 @@ GitHub 提供程式與文件。正式案件、附件、備份及密碼設定須�
 | `line-webhook-gateway.js` | LINE webhook 閘道 |
 | `client-helper/OpenCaseFolderHelper` | Windows 售服端開啟附件資料夾工具及安裝說明 |
 | `WINDOWS_DEPLOYMENT.md` | Windows 部署、備份與維護 |
-| `啟動售服系統.cmd` | Windows 啟動入口 |
+| `售服系統.exe`、`ServiceDeskLauncher.cs` | Windows 主機控制視窗與啟動程式 |
+| `Build-ServiceDeskLauncher.ps1` | 使用 Windows .NET Framework 編譯啟動程式 |
+| `啟動售服系統.cmd`、`ServiceDeskHostControl.ps1` | 備用啟動與錯誤診斷 |
 
 主要資料包括案件、客戶、機型、分類族群與細項、零件、人員、責任部門與原因、保修卡、留言及附件索引。案件的 `owner` 為提案者，`assignedTo` 為目前負責人，`currentHandler` 為處理方，`shippingFactory` 為出貨工廠。欄位與 API 以程式定義為準。
 
@@ -105,6 +107,9 @@ git diff --check
 
 | 日期 | 版本或提交 | 修改內容 |
 | --- | --- | --- |
+| 2026-12-23 | Process-Update11-excel 本輪 | 主機控制視窗改為置中小型布局，使用 Windows 視窗程式啟動並隱藏主控台 |
+| 2026-12-23 | Process-Update11-excel 本輪 | 暫時隱藏案件詳情的手動 LINE 群組提醒按鈕；保留 API，僅保留新建案件後自動通知 |
+| 2026-12-23 | Process-Update11-excel 本輪 | 新增 Windows 主機控制視窗，顯示運行狀態與本機網址；加入手動 SQLite 備份、完整性檢查及安全關閉 |
 | 2026-12-23 | `0733c96` / `Process-Update11-excel` | 出貨工廠必選、總覽與工廠分析；留言支援 PDF、Office 文件；保修卡號顯示及搜尋；分類畫面調整；移除測試標記操作 |
 | 2026-12-08 | `Process-Update11-excel` 開發紀錄 | 分類族群與責任分析、AI 知識庫匯出、Excel 產生修正 |
 | 2026-12-07 | `02937e5` | 個人登入、部門分類、密碼管理與案件改派 |
@@ -116,6 +121,8 @@ git diff --check
 ## 9. 驗收狀態與待辦
 
 最近一次交接紀錄中，`npm test` 3/3、伺服器檢查、前端語法及差異檢查均通過。Git 曾提示換行格式轉換。
+
+主機控制視窗是本輪新增內容，尚未在 Windows 主機實際操作驗收。部署前需開啟控制視窗，確認健康狀態、建立兩份手動備份且檔案互不覆蓋、確認備份完整性訊息、取消一次關閉確認，以及確認關閉後健康端點停止回應。也需確認手動備份不會被每日自動備份輪替刪除。
 
 正式主機部署結果尚未確認。現場需確認 Word、Excel、PDF 上傳下載，圖片影片預覽，保修卡號搜尋，以及三種 Excel 匯出能正常開啟。AI 知識庫匯出含自由輸入文字，交給外部 AI 前須人工檢查敏感資訊。
 

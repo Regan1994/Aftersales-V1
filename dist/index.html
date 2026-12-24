@@ -1598,7 +1598,7 @@
     }
     function renderWorkflowActions(item) {
       const actions = [];
-      if (currentRole !== 'guest' && item.status !== 'closed') actions.push(['notify','通知群組','workflow-primary']);
+      // Manual LINE reminder stays in the server API but is hidden while message quota is limited.
       if (item.status !== 'closed' && (currentRole === 'admin' || currentRole === 'sales' && canEditCase(item))) actions.push(['close','結案','workflow-close']);
       document.getElementById('workflowActions').innerHTML = actions.map(([action,label,variant])=>`<button class="${variant==='workflow-primary'?'primary-btn':'outline-btn'} ${variant||''}" type="button" data-transfer="${action}">${label}</button>`).join('');
       document.querySelector('.detail-workflow-group').hidden = actions.length === 0;
